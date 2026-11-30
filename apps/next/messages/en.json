@@ -195,7 +195,17 @@
       "modeFile": "the whole file",
       "modeTabular": "through the tabular API (filters)",
       "add": "Add",
-      "added": "Data source added"
+      "added": "Data source added",
+      "api": "API",
+      "documentation": "documentation",
+      "rateLimit": "Published rate limit: {limit}",
+      "noRateLimit": "none published (the config starts at one request a second)",
+      "openRest": "Complete it in the REST form",
+      "access": {
+        "open": "open",
+        "account": "open with an account (a key)",
+        "restricted": "restricted access"
+      }
     },
     "title": "Data sources",
     "subtitle": "Where rows come from. Add a file, then make a recipe of it: steps, a preview, a review, a dataset on the Hub.",
@@ -312,6 +322,8 @@
       "to": "Type",
       "format": "Format",
       "decimalComma": "decimal comma (1 284,5)",
+      "missingOk": "skip if the column is missing",
+      "skipped": "The column {column} is missing: this step was skipped.",
       "operator": "Operator",
       "value": "Value",
       "method": "Method",

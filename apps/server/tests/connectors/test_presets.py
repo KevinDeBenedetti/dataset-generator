@@ -213,3 +213,46 @@ def test_the_preset_routes_and_sirenes_first_steps(test_db, client_for):
     dropped = {s["column"] for s in recipe["steps"] if s["method"] == "drop"}
     assert "uniteLegale.nomUniteLegale" in dropped
     assert "uniteLegale.dateNaissanceUniteLegale" in dropped
+    # A field the API leaves out is skipped, not an error (#341).
+    assert all(s["missing_ok"] for s in recipe["steps"])
+
+
+def test_the_presets_answer_in_the_requests_language(test_db, client_for):
+    """Each preset's title, description and form fields come in the user's
+    language (#343): a French user reads "Département", not a field name."""
+    from server.connectors.presets import presets
+    from server.core.i18n import catalog
+    from server.services.users import create_user
+
+    alice = create_user(test_db, email="alice@test.local", password="pw12345")
+    api = client_for(alice)
+
+    def listed(lang):
+        resp = api.get("/connectors/rest/presets", headers={"Accept-Language": lang})
+        return {p["id"]: p for p in resp.json()["presets"]}
+
+    en, fr = listed("en"), listed("fr")
+    assert en["geo-communes"]["form_schema"]["properties"]["departement"]["title"] == (
+        "Département"
+    )
+    assert en["sirene-establishments"]["form_schema"]["properties"]["max_records"][
+        "title"
+    ] == ("Most records")
+    assert fr["sirene-establishments"]["form_schema"]["properties"]["max_records"][
+        "title"
+    ] == ("Nombre maximal d'enregistrements")
+    assert fr["geo-divisions"]["title"] == "Géo API — départements ou régions"
+    assert fr["adresse-search"]["form_schema"]["properties"]["citycode"] == {
+        **en["adresse-search"]["form_schema"]["properties"]["citycode"],
+        "title": "Code commune",
+        "description": "Seulement dans cette commune (code INSEE)",
+    }
+    # Every preset and every field has its French.
+    french = catalog("fr")
+    for preset in presets().values():
+        key = f"connectors.presets.{preset.id}"
+        assert f"{key}.title" in french and f"{key}.description" in french
+        for name, field in preset.form.model_json_schema()["properties"].items():
+            assert f"{key}.fields.{name}.title" in french, (preset.id, name)
+            if "description" in field:
+                assert f"{key}.fields.{name}.description" in french, (preset.id, name)

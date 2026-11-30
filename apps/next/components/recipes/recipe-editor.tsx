@@ -242,7 +242,7 @@ function StepFields({
     }
     case 'mask':
       return (
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           <ColumnSelect
             label={t('column')}
             value={column}
@@ -261,6 +261,14 @@ function StepFields({
               </option>
             ))}
           </select>
+          <label className="hint" style={{ display: 'flex', gap: 4 }}>
+            <input
+              type="checkbox"
+              checked={Boolean(step.missing_ok)}
+              onChange={(e) => set({ missing_ok: e.target.checked || undefined })}
+            />
+            {t('missingOk')}
+          </label>
         </div>
       )
     case 'limit':
@@ -751,6 +759,7 @@ function Editor({ recipe }: { recipe: SourceRecipe }) {
             {steps.length === 0 && <p className="hint">{t('noSteps')}</p>}
             {steps.map((step, i) => {
               const failing = data?.error?.step === i
+              const skipped = (data?.warnings ?? []).some((w) => w.step === i)
               return (
                 // Steps have no id: their position in the recipe is it.
                 <div
@@ -781,6 +790,11 @@ function Editor({ recipe }: { recipe: SourceRecipe }) {
                     {failing && (
                       <p className="hint" role="alert">
                         {data?.error?.message}
+                      </p>
+                    )}
+                    {skipped && (
+                      <p className="hint">
+                        {t('step.skipped', { column: String(step.column ?? '') })}
                       </p>
                     )}
                     <div style={{ display: 'flex', gap: 6 }}>

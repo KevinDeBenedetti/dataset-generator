@@ -5,8 +5,10 @@ title: "2. Users sign in with a Hugging Face token, the admin from deployment se
 # 2. Users sign in with a Hugging Face token, the admin from deployment secrets
 
 ::: warning Partly superseded
-Users no longer sign in with a token: they sign in with Google or GitHub,
-and the token is a Settings secret they publish with
+The user sign-in is superseded by
+[ADR 0007](./0007-sign-in-through-sso.md): users sign in through SSO only
+(Hugging Face, GitHub, Google), and a Hugging Face token is a publishing
+credential pasted in Settings
 ([#348](https://github.com/KevinDeBenedetti/dataset-generator/issues/348)). The
 admin's sign-in from deployment secrets stands.
 :::

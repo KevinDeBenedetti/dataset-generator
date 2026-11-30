@@ -77,6 +77,15 @@ def test_a_preview_tries_unsaved_steps_and_names_the_bad_one(api, recipe):
     assert body["rows"] == 20  # the steps before it applied
 
 
+def test_a_preview_warns_of_a_mask_skipped_on_a_missing_column(api, recipe):
+    steps = [{"op": "mask", "column": "nom", "method": "drop", "missing_ok": True}]
+    body = api.post(f"/recipes/{recipe['id']}/preview", json={"steps": steps}).json()
+    assert body["error"] is None and body["rows"] == 20
+    assert body["warnings"] == [
+        {"step": 0, "message": "column 'nom' is missing: step skipped"}
+    ]
+
+
 def test_a_preview_reuses_the_loaded_table(api, recipe, alice):
     api.post(f"/recipes/{recipe['id']}/preview", json={})
     cache = get_store().path(alice.id, f"preview-{recipe['id']}", "source.parquet")
@@ -130,6 +139,7 @@ def test_a_run_writes_the_parquet_and_the_draft(
         queue._current_run.reset(token)
     draft = outcome.draft
     assert draft["kind"] == "table" and draft["source_rows"] == 20
+    assert "step_warnings" not in draft
     assert draft["step_rows"][1] == draft["rows"]
     assert draft["provenance"]["licence"] == "Licence Ouverte 2.0"
     report = draft["quality_report"]

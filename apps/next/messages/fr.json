@@ -195,7 +195,17 @@
       "modeFile": "le fichier entier",
       "modeTabular": "par l'API tabulaire (filtres)",
       "add": "Ajouter",
-      "added": "Source de données ajoutée"
+      "added": "Source de données ajoutée",
+      "api": "API",
+      "documentation": "documentation",
+      "rateLimit": "Limite publiée : {limit}",
+      "noRateLimit": "aucune publiée (la config démarre à une requête par seconde)",
+      "openRest": "La compléter dans le formulaire REST",
+      "access": {
+        "open": "ouverte",
+        "account": "ouverte avec un compte (une clé)",
+        "restricted": "accès restreint"
+      }
     },
     "title": "Sources de données",
     "subtitle": "D'où viennent les lignes. Ajoutez un fichier, puis faites-en une recette : étapes, aperçu, relecture, jeu de données sur le Hub.",
@@ -312,6 +322,8 @@
       "to": "Type",
       "format": "Format",
       "decimalComma": "virgule décimale (1 284,5)",
+      "missingOk": "ignorer si la colonne manque",
+      "skipped": "La colonne {column} manque : cette étape a été ignorée.",
       "operator": "Opérateur",
       "value": "Valeur",
       "method": "Méthode",

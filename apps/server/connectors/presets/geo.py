@@ -19,13 +19,14 @@ DOCS = "https://geo.api.gouv.fr/decoupage-administratif"
 class CommunesForm(BaseModel):
     departement: Optional[str] = Field(
         None,
+        title="Département",
         pattern=r"^(?:\d{2}|2[AB]|97\d)$",
         description="A département code (29, 2A, 971); blank: every commune",
     )
 
 
 class DivisionsForm(BaseModel):
-    level: Literal["departements", "regions"] = "departements"
+    level: Literal["departements", "regions"] = Field("departements", title="Level")
 
 
 def _communes(form: CommunesForm) -> dict:

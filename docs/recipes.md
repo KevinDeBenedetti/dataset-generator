@@ -82,6 +82,15 @@ them (`***`), or `truncate` them to `keep` characters.
 {"op": "mask", "column": "nom", "method": "truncate", "keep": 1}
 ```
 
+A column the table lacks fails the step, unless `missing_ok` is `true`: the
+step is then skipped, and the preview shows a warning on it (a run lists it in
+its draft's warnings). The steps a preset adds set it, so they keep working
+whichever fields the API returns.
+
+```json
+{"op": "mask", "column": "uniteLegale.nomUniteLegale", "method": "drop", "missing_ok": true}
+```
+
 ### `trim`
 
 Remove the spaces around the values of these text columns (every text column

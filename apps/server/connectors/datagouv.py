@@ -19,6 +19,7 @@ SHA-256).
 import asyncio
 import gzip
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
@@ -53,6 +54,11 @@ WHAT = "data.gouv.fr"
 FORMATS = ("csv", "csv.gz", "tsv", "json", "jsonl", "parquet", "xlsx")
 PAGE_SIZE = 200
 MAX_PAGES = 500
+# The catalogued APIs (dataservices) a search lists, each with a licence lookup.
+MAX_DATASERVICES = 5
+# A REST config stays below the published rate limit; without one, slow.
+RATE_SHARE = 0.8
+RATE_UNKNOWN = 1.0
 FILTER_OPS = ("exact", "differs", "contains", "in", "less", "greater")
 
 
@@ -114,12 +120,118 @@ def _dataset_candidate(dataset: Dict[str, Any]) -> Optional[Candidate]:
         description=(dataset.get("description") or "")[:300],
         config={"dataset_id": dataset.get("id")},
         extra={
+            "kind": "dataset",
             "dataset_id": dataset.get("id"),
             "page": dataset.get("page"),
             "organization": org.get("name"),
             "licence": dataset.get("license"),
             "last_update": dataset.get("last_update"),
             "resources": resources,
+        },
+    )
+
+
+_PER = {
+    "s": 1,
+    "sec": 1,
+    "seconde": 1,
+    "secondes": 1,
+    "second": 1,
+    "seconds": 1,
+    "m": 60,
+    "mn": 60,
+    "min": 60,
+    "minute": 60,
+    "minutes": 60,
+    "mins": 60,
+    "h": 3600,
+    "heure": 3600,
+    "heures": 3600,
+    "hour": 3600,
+    "hours": 3600,
+    "j": 86400,
+    "jour": 86400,
+    "jours": 86400,
+    "d": 86400,
+    "day": 86400,
+    "days": 86400,
+}
+_RATE = re.compile(
+    # The count: 30, 2.5, or 1 000 (thousands grouped by a space).
+    r"(?<![\d.,])(?P<count>\d{1,3}(?:[   ]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)"
+    # What is counted, in up to three words: requêtes, appels HTTP, req.
+    r"\s*(?P<what>(?:[^\W\d_]+\s*){0,3}?)"
+    r"(?:/|\b(?:par|per|by|an?|chaque)\b)\s*"
+    # The period, maybe several of its unit: par 10 secondes.
+    r"(?P<every>\d+\s*)?(?P<unit>"
+    + "|".join(sorted(_PER, key=len, reverse=True))
+    + r")\b",
+    re.I,
+)
+# A size is not a request (5 Mo par seconde is bandwidth).
+_SIZE = re.compile(r"^(?:[kmgt]?i?[ob]|octets?|bytes?)$", re.I)
+
+
+def published_rate(text: Optional[str]) -> Optional[float]:
+    """Requests a second the strictest limit of a dataservice's
+    ``rate_limiting`` text allows ("30 requêtes par minute": 0.5), or None
+    when it gives none it can read."""
+    rates = []
+    for match in _RATE.finditer((text or "")[:500]):
+        what = match.group("what").split()
+        if what and _SIZE.match(what[0]):
+            continue
+        count = float(re.sub(r"\s", "", match.group("count")).replace(",", "."))
+        every = int(match.group("every") or 1)
+        if count > 0 and every > 0:
+            rates.append(count / (every * _PER[match.group("unit").lower()]))
+    return min(rates) if rates else None
+
+
+def _rest_rate(text: Optional[str]) -> float:
+    published = published_rate(text)
+    if published is None:
+        return RATE_UNKNOWN
+    from server.connectors.rest import RestConfig
+
+    most = RestConfig.model_fields["rate_limit_per_s"].metadata
+    ceiling = next(m.le for m in most if getattr(m, "le", None) is not None)
+    return max(min(round(published * RATE_SHARE, 4), ceiling), 0.0001)
+
+
+def _https(url: Any) -> Optional[str]:
+    """A link the catalogue gives, kept only when it is https: the page shows
+    it as a link."""
+    return url if isinstance(url, str) and url.startswith("https://") else None
+
+
+def _dataservice_candidate(
+    service: Dict[str, Any], licence: Optional[str]
+) -> Candidate:
+    """A catalogued API (one with a ``base_api_url``) as a REST config to
+    complete: the endpoint's path and its pagination are the user's to add."""
+    producer = (service.get("organization") or {}).get("name")
+    return Candidate(
+        title=service.get("title") or service.get("id") or "",
+        description=(service.get("description") or "")[:300],
+        config={
+            "url": service["base_api_url"],
+            "params": {},
+            "records_path": "$",
+            "pagination": {"type": "none"},
+            "rate_limit_per_s": _rest_rate(service.get("rate_limiting")),
+            "producer": (producer or "")[:200] or None,
+        },
+        extra={
+            "kind": "dataservice",
+            "dataservice_id": service.get("id"),
+            "page": _https(service.get("self_web_url")),
+            "organization": producer,
+            "licence": licence,
+            "access_type": service.get("access_type"),
+            "rate_limiting": service.get("rate_limiting"),
+            "documentation": _https(service.get("machine_documentation_url"))
+            or _https(service.get("technical_documentation_url")),
         },
     )
 
@@ -142,18 +254,66 @@ class DatagouvConnector:
         )
 
     async def discover(self, query: str, creds: Credentials) -> List[Candidate]:
-        data, _ = await http.get_json(
-            f"{CATALOGUE}/datasets/",
-            params={"q": query, "page_size": 20},
-            allowed_hosts=HOSTS,
-            what=WHAT,
+        """Datasets and their readable resources, then the APIs the catalogue
+        lists (dataservices) as REST configs; a failing API search leaves the
+        datasets."""
+        datasets, services = await asyncio.gather(
+            http.get_json(
+                f"{CATALOGUE}/datasets/",
+                params={"q": query, "page_size": 20},
+                allowed_hosts=HOSTS,
+                what=WHAT,
+            ),
+            self._dataservices(query),
+            return_exceptions=True,
         )
+        if isinstance(datasets, BaseException):
+            raise datasets
+        data, _ = datasets
         out = []
         for dataset in (data or {}).get("data") or []:
             candidate = _dataset_candidate(dataset)
             if candidate is not None:
                 out.append(candidate)
+        if not isinstance(services, BaseException):
+            out.extend(services)
         return out
+
+    async def _dataservices(self, query: str) -> List[Candidate]:
+        data, _ = await http.get_json(
+            f"{CATALOGUE}/dataservices/",
+            params={"q": query, "page_size": MAX_DATASERVICES},
+            allowed_hosts=HOSTS,
+            what=WHAT,
+        )
+        services = [
+            s
+            for s in ((data or {}).get("data") or [])[:MAX_DATASERVICES]
+            if s.get("base_api_url")
+        ]
+        licences = await asyncio.gather(*(self._licence(s) for s in services))
+        return [
+            _dataservice_candidate(s, licence)
+            for s, licence in zip(services, licences, strict=True)
+        ]
+
+    async def _licence(self, service: Dict[str, Any]) -> Optional[str]:
+        """The dataservice's licence, else that of the first dataset it serves."""
+        if service.get("license"):
+            return service["license"]
+        try:
+            data, _ = await http.get_json(
+                f"{CATALOGUE}/datasets/",
+                params={"dataservice": service.get("id"), "page_size": 5},
+                allowed_hosts=HOSTS,
+                what=WHAT,
+            )
+        except ConnectorError:
+            return None
+        return next(
+            (d["license"] for d in (data or {}).get("data") or [] if d.get("license")),
+            None,
+        )
 
     async def profile(self, resource_id: str) -> Dict[str, Any]:
         """The tabular API's profile of a resource (header, types, encoding)."""

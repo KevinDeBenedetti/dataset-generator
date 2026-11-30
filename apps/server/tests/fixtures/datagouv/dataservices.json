@@ -1,0 +1,50 @@
+{
+  "data": [
+    {
+      "id": "6a44c140cc2e49e6e5384856",
+      "title": "Base Sirene des entreprises et de leurs établissements dans les Côtes d'Armor (SIREN, SIRET)",
+      "description": "Le présent jeu de données est issu de l'Institut National de la statistique et des Etudes Economiques (INSEE), il permet de retrouver toutes les informations des entreprises et leurs établissements si",
+      "base_api_url": "https://datarmor.cotesdarmor.fr/data-fair/api/v1/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-dans-les-cotes-darmor-siren-siret/",
+      "machine_documentation_url": "https://datarmor.cotesdarmor.fr/data-fair/api/v1/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-dans-les-cotes-darmor-siren-siret/api-docs.json",
+      "technical_documentation_url": "https://datarmor.cotesdarmor.fr/datasets/base-sirene-des-entreprises-et-de-leurs-etablissements-dans-les-cotes-darmor-siren-siret/api-doc",
+      "rate_limiting": null,
+      "access_type": "open",
+      "license": null,
+      "self_web_url": "https://www.data.gouv.fr/dataservices/base-sirene-des-entreprises-et-de-leurs-etablissements-dans-les-cotes-darmor-siren-siret",
+      "datasets": {
+        "href": "https://www.data.gouv.fr/api/1/datasets/?dataservice=6a44c140cc2e49e6e5384856",
+        "rel": "subsection",
+        "total": 1,
+        "type": "GET"
+      },
+      "organization": {
+        "name": "Département des Côtes d'Armor"
+      }
+    },
+    {
+      "id": "6aec8c3fc9ca1a3495154674",
+      "title": "API Sirene – accès ouvert (v4)",
+      "description": "**L'API Sirene V4 est en bêta ouverte à tous les utilisateurs depuis le 13 octobre 2026.**\n\nCette version permet pour le moment de récupérer l’état courant des données réelles (il ne s’agit pas de don",
+      "base_api_url": "https://api.insee.fr/api-sirene/4",
+      "machine_documentation_url": "https://api-apimanager.insee.fr/portal/environments/DEFAULT/apis/e4d83b91-5aa0-484a-983b-915aa0384af0/pages/55b07575-4910-3e2c-8ca6-08cb011d4170/content",
+      "technical_documentation_url": "https://portail-api.insee.fr/catalog/api/86699312-2119-43bb-a993-122119d3bbed/doc",
+      "rate_limiting": "30 requêtes par minute pour les usages open data",
+      "access_type": "open_with_account",
+      "license": null,
+      "self_web_url": "https://www.data.gouv.fr/dataservices/api-sirene-acces-ouvert-v4",
+      "datasets": {
+        "href": "https://www.data.gouv.fr/api/1/datasets/?dataservice=6aec8c3fc9ca1a3495154674",
+        "rel": "subsection",
+        "total": 1,
+        "type": "GET"
+      },
+      "organization": {
+        "name": "Institut national de la statistique et des études économiques (Insee)"
+      }
+    }
+  ],
+  "page": 1,
+  "page_size": 2,
+  "total": 2,
+  "next_page": null
+}

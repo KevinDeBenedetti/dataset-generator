@@ -38,6 +38,7 @@ class FakeWeb:
             load("dataset.json"),
         )
         self.add_json("https://www.data.gouv.fr/api/1/datasets/", load("search.json"))
+        self.add_json("https://www.data.gouv.fr/api/1/dataservices/", {"data": []})
         self.add_json(
             f"https://tabular-api.data.gouv.fr/api/resources/{CSV_ID}/profile/",
             load("profile.json"),
@@ -93,6 +94,7 @@ def fetch(config, tmp_path, max_bytes=10**8):
 
 def test_search_lists_datasets_and_their_readable_resources(web):
     [found] = run(DatagouvConnector().discover("communes finistère", NONE))
+    assert found.extra["kind"] == "dataset"
     assert found.title == "Population des communes du Finistère"
     assert found.extra["organization"] == "Conseil départemental du Finistère"
     assert found.extra["licence"] == "lov2"
@@ -101,6 +103,83 @@ def test_search_lists_datasets_and_their_readable_resources(web):
     assert resources["csv"]["tabular_api"] is True
     assert resources["xlsx"]["tabular_api"] is False  # the API failed to parse it
     assert "q=communes" in web.calls[0]
+
+
+def test_search_lists_dataservices_as_rest_configs(web):
+    """A catalogued API comes as a REST config to complete: its base URL, its
+    producer, a rate below the published one, its datasets' licence."""
+    services = load("dataservices.json")
+    served = load("dataservice-datasets.json")
+    web.add_json("https://www.data.gouv.fr/api/1/dataservices/", services)
+
+    def datasets(request):
+        insee = "dataservice=6aec8c3fc9ca1a3495154674" in str(request.url)
+        return httpx2.Response(200, json=served if insee else {"data": []})
+
+    web.routes["https://www.data.gouv.fr/api/1/datasets/"] = datasets
+    found = run(DatagouvConnector().discover("sirene", NONE))
+    by_title = {c.title: c for c in found}
+    insee = by_title["API Sirene – accès ouvert (v4)"]
+    assert insee.extra["kind"] == "dataservice"
+    assert insee.extra["organization"].startswith("Institut national")
+    assert insee.extra["licence"] == "lov2"  # its dataset's
+    assert insee.extra["access_type"] == "open_with_account"
+    assert insee.extra["rate_limiting"].startswith("30 requêtes par minute")
+    assert insee.config["url"] == "https://api.insee.fr/api-sirene/4"
+    assert insee.config["producer"] == insee.extra["organization"]
+    # 30 a minute is 0.5 a second: the config stays below it.
+    assert 0 < insee.config["rate_limit_per_s"] < 0.5
+    from server.connectors.rest import RestConfig
+
+    RestConfig.model_validate(insee.config)
+    assert insee.extra["documentation"].startswith("https://")
+    armor = next(c for c in found if "Côtes d'Armor" in c.title)
+    assert armor.extra["licence"] is None
+    assert armor.config["rate_limit_per_s"] == 1.0  # none published: a slow default
+
+
+def test_a_dataservice_link_that_is_not_https_is_dropped(web):
+    services = load("dataservices.json")
+    services["data"][0]["machine_documentation_url"] = "javascript:alert(1)"
+    services["data"][0]["technical_documentation_url"] = "data:text/html,x"
+    services["data"][0]["self_web_url"] = "http://example.com/x"
+    web.add_json("https://www.data.gouv.fr/api/1/dataservices/", services)
+    api = next(
+        c
+        for c in run(DatagouvConnector().discover("sirene", NONE))
+        if c.extra["kind"] == "dataservice"
+    )
+    assert api.extra["documentation"] is None and api.extra["page"] is None
+
+
+def test_a_failing_dataservices_search_still_lists_datasets(web):
+    web.add_json("https://www.data.gouv.fr/api/1/dataservices/", {}, status=500)
+    found = run(DatagouvConnector().discover("communes", NONE))
+    assert [c.extra["kind"] for c in found] == ["dataset"]
+
+
+@pytest.mark.parametrize(
+    "text, per_s",
+    [
+        ("30 requêtes par minute pour les usages open data", 0.5),
+        ("7 requêtes / seconde", 7.0),
+        ("50 calls per second, 1000 per hour", 1000 / 3600),
+        ("3600 appels par heure", 1.0),
+        ("Limitée à 10 req/s", 10.0),
+        ("1 appel par 10 secondes", 0.1),
+        ("100 requests per 10 seconds", 10.0),
+        ("30 appels HTTP par minute", 0.5),
+        ("1 000 requêtes par jour", 1000 / 86400),
+        ("limite de 5 Mo par seconde", None),
+        ("version 3 2 requêtes par seconde", 2.0),
+        ("illimité", None),
+        (None, None),
+    ],
+)
+def test_a_published_rate_limit_is_read(text, per_s):
+    from server.connectors.datagouv import published_rate
+
+    assert published_rate(text) == (pytest.approx(per_s) if per_s else None)
 
 
 def test_file_mode_reads_the_csv_with_the_profile_hints(web, tmp_path):

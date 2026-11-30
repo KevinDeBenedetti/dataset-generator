@@ -9,6 +9,7 @@ import type { DataSource } from '@/api/sdk'
 import { Icon } from '@/components/app/icon'
 import { repoSlug } from '@/components/recipes/recipe-state'
 import { DatagouvSearch } from './datagouv-search'
+import type { PickedPreset } from './preset-picker'
 import { RestForm } from './rest-form'
 import { SqlRemoteForm } from './sql-remote-form'
 import { UrlForm } from './url-form'
@@ -275,6 +276,8 @@ export function SourcesPage() {
   const { data: connectors } = useConnectors()
   const [adding, setAdding] = useState(false)
   const [kind, setKind] = useState('upload')
+  // An API picked in the data.gouv.fr search opens the REST form prefilled.
+  const [restPrefill, setRestPrefill] = useState<PickedPreset | undefined>(undefined)
   const sources = data?.data_sources ?? []
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -315,18 +318,31 @@ export function SourcesPage() {
                   role="tab"
                   aria-selected={kind === c.kind}
                   className={kind === c.kind ? 'tab active' : 'tab'}
-                  onClick={() => setKind(c.kind)}
+                  onClick={() => {
+                    setKind(c.kind)
+                    setRestPrefill(undefined)
+                  }}
                 >
                   {c.title}
                 </button>
               ))}
             </div>
             {kind === 'datagouv' ? (
-              <DatagouvSearch onDone={() => setAdding(false)} />
+              <DatagouvSearch
+                onDone={() => setAdding(false)}
+                onApi={(picked) => {
+                  setRestPrefill(picked)
+                  setKind('rest')
+                }}
+              />
             ) : kind === 'url' ? (
               <UrlForm onDone={() => setAdding(false)} />
             ) : kind === 'rest' ? (
-              <RestForm onDone={() => setAdding(false)} />
+              <RestForm
+                key={restPrefill?.config.url ? String(restPrefill.config.url) : 'blank'}
+                initial={restPrefill}
+                onDone={() => setAdding(false)}
+              />
             ) : kind === 'sql_remote' ? (
               <SqlRemoteForm onDone={() => setAdding(false)} />
             ) : (

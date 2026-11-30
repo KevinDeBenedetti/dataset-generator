@@ -1429,6 +1429,8 @@ export interface RecipePreview {
     error?: string
   } | null
   error: { step: number | null; message: string } | null
+  // Steps skipped rather than failed: a mask whose column is missing.
+  warnings?: { step: number | null; message: string }[]
 }
 
 export interface RecipeRun {
@@ -1576,6 +1578,19 @@ export interface ConnectorCandidate {
   description: string
   config: Record<string, unknown>
   extra: Record<string, unknown>
+}
+
+// A catalogued API (dataservice) in the data.gouv.fr search: the candidate's
+// config is a REST config to complete.
+export interface DatagouvDataservice {
+  kind: 'dataservice'
+  dataservice_id: string
+  page: string | null
+  organization: string | null
+  licence: string | null
+  access_type: string | null
+  rate_limiting: string | null
+  documentation: string | null
 }
 
 export interface DatagouvResource {

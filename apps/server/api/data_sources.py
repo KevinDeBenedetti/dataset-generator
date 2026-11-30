@@ -155,12 +155,15 @@ class PresetConfigOut(BaseModel):
 @connectors_router.get(
     "/rest/presets", response_model=PresetsOut, summary="French public API presets"
 )
-def list_presets(user: User = Depends(get_current_user)):
+def list_presets(
+    user: User = Depends(get_current_user), locale: str = Depends(request_locale)
+):
     """Ready-made REST data sources (Géo API, API Adresse, Annuaire de
-    l'administration, Sirene): their form, licence and rate limit."""
+    l'administration, Sirene): their form, licence and rate limit, in the
+    request's language."""
     from server.connectors.presets import presets
 
-    return {"presets": [p.describe() for p in presets().values()]}
+    return {"presets": [p.describe(locale) for p in presets().values()]}
 
 
 @connectors_router.post(
@@ -589,6 +592,10 @@ class PreviewOut(BaseModel):
     rows: int
     schema_: List[Dict[str, str]] = Field(alias="schema")
     step_rows: List[int]
+    warnings: List[PreviewError] = Field(
+        default_factory=list,
+        description="Steps skipped rather than failed (a mask's missing column)",
+    )
     source_schema: List[Dict[str, str]] = Field(
         default_factory=list, description="The data source's columns, before any step"
     )

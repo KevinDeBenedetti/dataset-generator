@@ -25,19 +25,28 @@ DOCS = (
 
 class SearchForm(BaseModel):
     q: str = Field(
-        ..., min_length=3, max_length=200, description="The address to look for"
+        ...,
+        title="Address",
+        min_length=3,
+        max_length=200,
+        description="The address to look for",
     )
     citycode: Optional[str] = Field(
-        None, pattern=r"^[0-9AB]{5}$", description="Only in this commune (INSEE code)"
+        None,
+        title="Commune code",
+        pattern=r"^[0-9AB]{5}$",
+        description="Only in this commune (INSEE code)",
     )
-    type: Optional[Literal["housenumber", "street", "locality", "municipality"]] = None
-    limit: int = Field(20, ge=1, le=50)
+    type: Optional[Literal["housenumber", "street", "locality", "municipality"]] = (
+        Field(None, title="Result type")
+    )
+    limit: int = Field(20, title="Results", ge=1, le=50)
 
 
 class ReverseForm(BaseModel):
-    lat: float = Field(..., ge=-90, le=90)
-    lon: float = Field(..., ge=-180, le=180)
-    limit: int = Field(10, ge=1, le=50)
+    lat: float = Field(..., title="Latitude", ge=-90, le=90)
+    lon: float = Field(..., title="Longitude", ge=-180, le=180)
+    limit: int = Field(10, title="Results", ge=1, le=50)
 
 
 def _search(form: SearchForm) -> dict:

@@ -2955,7 +2955,7 @@
           "data sources"
         ],
         "summary": "French public API presets",
-        "description": "Ready-made REST data sources (Géo API, API Adresse, Annuaire de\nl'administration, Sirene): their form, licence and rate limit.",
+        "description": "Ready-made REST data sources (Géo API, API Adresse, Annuaire de\nl'administration, Sirene): their form, licence and rate limit, in the\nrequest's language.",
         "operationId": "list_presets_connectors_rest_presets_get",
         "responses": {
           "200": {
@@ -10260,6 +10260,14 @@
             },
             "type": "array",
             "title": "Step Rows"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewError"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "description": "Steps skipped rather than failed (a mask's missing column)"
           },
           "source_schema": {
             "items": {

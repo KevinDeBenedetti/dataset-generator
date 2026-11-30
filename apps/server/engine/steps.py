@@ -89,6 +89,10 @@ class Mask(_Step):
     column: str
     method: Literal["drop", "hash", "redact", "truncate"]
     keep: int = Field(1, ge=0, le=1000, description="truncate: characters kept")
+    missing_ok: bool = Field(
+        False,
+        description="A column the table lacks is skipped with a warning, not an error",
+    )
 
 
 class Trim(_Step):
@@ -145,6 +149,8 @@ class Compiled:
     ctes: str = ""
     # The table's schema after each step.
     step_schemas: List[Schema] = field(default_factory=list)
+    # Steps skipped rather than failed: {"step": index, "message": …}.
+    warnings: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def _need(index: int, schema: Schema, column: str) -> str:
@@ -184,6 +190,7 @@ def compile_steps(steps: List[Any], schema: Schema, source: str = "source") -> C
     current = list(schema)
     stages: List[str] = []
     step_schemas: List[Schema] = []
+    warnings: List[Dict[str, Any]] = []
     for i, step in enumerate(steps):
         prev, name = f"s{i}", f"s{i + 1}"
         row = quote_ident(ROW)
@@ -276,6 +283,18 @@ def compile_steps(steps: List[Any], schema: Schema, source: str = "source") -> C
                 f"{name} AS (SELECT * FROM {prev} QUALIFY row_number() OVER "
                 f"(PARTITION BY {partition} ORDER BY {order}) = 1)"
             )
+        elif (
+            isinstance(step, Mask)
+            and step.missing_ok
+            and step.column not in _cols(current)
+        ):
+            warnings.append(
+                {
+                    "step": i,
+                    "message": f"column '{step.column}' is missing: step skipped",
+                }
+            )
+            ctes.append(f"{name} AS (SELECT * FROM {prev})")
         elif isinstance(step, Mask):
             col = _need(i, current, step.column)
             if step.method == "drop":
@@ -330,6 +349,7 @@ def compile_steps(steps: List[Any], schema: Schema, source: str = "source") -> C
         stages=stages,
         ctes=with_clause,
         step_schemas=step_schemas,
+        warnings=warnings,
     )
 
 
@@ -348,6 +368,7 @@ class Applied:
     step_rows: List[int]
     rows: int
     step_schemas: List[Schema] = field(default_factory=list)
+    warnings: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def _step_counts(session: EngineSession, compiled: Compiled) -> List[int]:
@@ -388,4 +409,5 @@ def apply_steps(
         step_rows=counts,
         rows=int(total[0]) if total else 0,
         step_schemas=compiled.step_schemas,
+        warnings=compiled.warnings,
     )

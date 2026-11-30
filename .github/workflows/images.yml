@@ -178,12 +178,14 @@ jobs:
           # provenance is attested separately below instead.
           provenance: false
 
-      # SLSA build provenance, signed with Sigstore and stored by GitHub, not in
-      # the registry: the tag stays a plain image manifest.
-      # Verify with `gh attestation verify oci://<image>@<digest> -R <owner>/<repo>`.
+      # SLSA build provenance, signed with Sigstore, stored by GitHub's
+      # attestations API and pushed to GHCR as a referrer of the image (a
+      # separate OCI artifact: the tag still points to the plain image
+      # manifest), where a cluster policy (Kyverno) can read it.
+      # Verify with `gh attestation verify oci://<image>@<digest> --owner <owner> --bundle-from-oci`.
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-name: ${{ steps.name.outputs.image }}
           subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: false
+          push-to-registry: true

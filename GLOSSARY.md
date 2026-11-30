@@ -75,3 +75,17 @@ _Avoid_: hash (alone), version, etag
 **Tabular draft**:
 A draft whose rows are a Parquet file, reviewed as a whole before publication.
 _Avoid_: table draft, staged dataset
+
+### Signing in
+
+**Sign-in provider**:
+An outside account a user signs in with: Hugging Face, GitHub or Google. Users have no password and never sign in with a token; the admin signs in from the deployment's secrets, never through a provider.
+_Avoid_: SSO (alone, it names the mechanism), login method, identity provider
+
+**Linked account**:
+A sign-in provider's account attached to a user, either at their first sign-in or explicitly from Settings while signed in. Two users are never merged because their emails match.
+_Avoid_: identity (alone), connected account, merged account
+
+**Publishing credential**:
+The Hugging Face credential the app publishes a user's datasets with: their Hugging Face sign-in, or a Hugging Face token pasted in Settings. It is needed to publish, not to sign in.
+_Avoid_: HF token (alone, it is one kind), sign-in token, API key
