@@ -63,8 +63,7 @@ that you review in **Drafts** before anything reaches the Hub. A scheduled run
 publishes what passes and keeps the pairs held out for review as a draft of its
 own; with **Publish** off it stops at a draft too.
 
-The dataset has the columns of the [GitHub Q&A](./github.md) dataset, `source`
-being `resume`, so the two join as they are:
+The dataset has the shared Q&A columns, `source` being `resume`:
 
 - **Facts** (category `profile`): who you are, where, your current or latest
   position, where you worked, what you studied, your skills, languages,
@@ -102,8 +101,8 @@ changed since the published version costs nothing — a daily schedule only
 spends tokens on the days you edit it. **Regenerate every section** ignores the
 published version.
 
-Publishing follows the same rules as a GitHub dataset's
-([Reviewing and publishing](./github.md#reviewing-and-publishing)): the commit
+Publishing follows the rules of every Q&A draft
+([Reviewing a Q&A draft](./jobs.md#reviewing-a-qa-draft)): the commit
 goes on top of the version the draft was built on, a dataset that changed
 since is not overwritten, and rows the job did not generate stay as they are.
 

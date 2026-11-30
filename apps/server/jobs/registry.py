@@ -1,9 +1,8 @@
 """Catalogue of dataset jobs — one entry per job, shared by the API and the UI.
 
 Each job is defined in code (a :class:`JobSpec`): what it needs from the
-environment, the options it accepts (a pydantic model, served as JSON schema
-so the GitHub page renders its form), whether it calls a model, and how to run
-it. A run is queued by the API and executed by a worker, on demand only.
+environment, the options it accepts (a pydantic model, served as JSON schema),
+whether it calls a model, and how to run it. A run is queued by the API and executed by a worker, on demand only.
 Adding a job = adding an entry to :data:`JOBS`.
 
 A job either publishes directly (``publisher`` is None), or produces a
@@ -11,9 +10,7 @@ A job either publishes directly (``publisher`` is None), or produces a
 ``publisher`` pushes that exact draft — nothing is regenerated.
 """
 
-import tempfile
 from dataclasses import dataclass
-from pathlib import Path
 from typing import (
     Any,
     Awaitable,
@@ -25,26 +22,21 @@ from typing import (
     Sequence,
     Tuple,
     Type,
-    get_args,
 )
 
 from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
-from server.services.credentials import GITHUB_TOKEN, HF_TOKEN, Credentials
-from server.jobs import corpus as corpus_job
+from server.services.credentials import HF_TOKEN, Credentials
 from server.jobs import qa_build
-from server.jobs import qa_dataset as qa_dataset_job
 from server.jobs import resume_qa as resume_qa_job
-from server.schemas.recipes import HF_REPO_PATTERN, RecipeIn
+from server.schemas.recipes import HF_REPO_PATTERN
 from server.services import collections as vector_collections
 from server.services.collections import COLLECTION_JOB_ID
 from server.services.drafts import GENERATION_JOB_ID
-from server.services.recipes import RECIPE_JOB_ID, RecipeNotFoundError, load_recipe
-from server.services.user_secrets import user_is_admin
 
-# Both jobs raise their own JobError for anything the caller can act on.
-JOB_ERRORS: Tuple[Type[Exception], ...] = (corpus_job.JobError, qa_build.JobError)
+# The jobs raise qa_build.JobError for anything the caller can act on.
+JOB_ERRORS: Tuple[Type[Exception], ...] = (qa_build.JobError,)
 
 # (done, total, label) — e.g. repos generated so far.
 ProgressFn = Callable[[int, int, str], None]
@@ -70,7 +62,7 @@ class JobOutcome:
     status: Optional[str] = None
 
 
-# --- github-personal ----------------------------------------------------------
+# --- shared --------------------------------------------------------------------
 
 
 # The option a schedule sets on its runs (services/schedules.py): the Jobs page
@@ -80,19 +72,6 @@ SCHEDULED_PUBLISH = Field(
     description="Publish what passes the checks at once and keep the doubtful "
     "pairs as a draft (a scheduled run); off: stop at a draft",
 )
-
-
-class GitHubPersonalOptions(BaseModel):
-    max_repos: Optional[int] = Field(
-        None,
-        ge=1,
-        description="Leave empty to process every public repo; set 1 or 2 for a "
-        "cheap test run (the most-starred ones)",
-    )
-    full_refresh: bool = Field(
-        False, description="Ignore the published version and regenerate every source"
-    )
-    publish: bool = SCHEDULED_PUBLISH
 
 
 def _qa_metrics(stats: Dict[str, Any]) -> List[Tuple[str, Any]]:
@@ -138,57 +117,7 @@ def _draft_from_dict(data: Dict[str, Any]) -> qa_build.Draft:
     )
 
 
-async def _run_github_personal(
-    creds: Credentials,
-    options: BaseModel,
-    model_ref: Optional[str],
-    progress: ProgressFn,
-) -> JobOutcome:
-    if not isinstance(options, GitHubPersonalOptions):
-        raise TypeError(f"Expected GitHubPersonalOptions, got {type(options).__name__}")
-    draft = await qa_dataset_job.generate(
-        creds,
-        max_repos=options.max_repos,
-        full_refresh=options.full_refresh,
-        model_ref=model_ref,
-        on_progress=progress,
-    )
-    return await _github_outcome(creds, draft, options.publish)
-
-
-async def _github_outcome(
-    creds: Credentials, draft: qa_build.Draft, publish: bool
-) -> JobOutcome:
-    """What a GitHub Q&A run ends with. Started by hand, a draft to review. A
-    scheduled one (``publish``) publishes what passed the checks and keeps the
-    pairs held out for review as a draft — or publishes nothing, and leaves no
-    draft to pile up day after day, when nothing moved since the published
-    version."""
-    metrics = _qa_metrics(draft.stats())
-    errors = draft.dataset.errors
-    if not publish:
-        return JobOutcome(
-            result=JobResult(dry_run=True, metrics=metrics, errors=errors),
-            draft=_draft_to_dict(draft),
-        )
-    if draft.same_as_published:
-        return JobOutcome(
-            result=JobResult(
-                dry_run=True,
-                metrics=[("Unchanged", "nothing changed on GitHub"), *metrics],
-                errors=errors,
-            )
-        )
-    result = await qa_dataset_job.publish(creds, draft)
-    return JobOutcome(
-        result=JobResult(
-            dry_run=False, url=result["url"], metrics=metrics, errors=errors
-        ),
-        draft=_draft_to_dict(draft) if draft.dataset.review else None,
-    )
-
-
-def _preview_github_personal(data: Dict[str, Any]) -> Dict[str, Any]:
+def _preview_qa_draft(data: Dict[str, Any]) -> Dict[str, Any]:
     dataset = data["dataset"]
     new_ids = set(dataset.get("new_ids", []))
     return {
@@ -198,71 +127,6 @@ def _preview_github_personal(data: Dict[str, Any]) -> Dict[str, Any]:
         "review": list(dataset.get("review", [])),
         "removed": list(dataset.get("removed", [])),
     }
-
-
-async def _publish_github_personal(
-    creds: Credentials,
-    data: Dict[str, Any],
-    exclude: Sequence[str],
-    promote: Sequence[str],
-    edits: Dict[str, Dict[str, str]],
-) -> JobResult:
-    draft = _draft_from_dict(data)
-    draft.dataset = draft.dataset.with_selection(exclude, promote, edits)
-    result = await qa_dataset_job.publish(creds, draft)
-    return JobResult(
-        dry_run=False,
-        url=result["url"],
-        metrics=_qa_metrics(draft.stats()),
-        errors=draft.dataset.errors,
-    )
-
-
-# --- github-recipe -------------------------------------------------------------
-
-
-class RecipeRunOptions(BaseModel):
-    """A recipe's run. POST /recipes/{id}/run fills ``recipe``: the recipe as
-    it was when started. A scheduled run (services/schedules.py) leaves it out:
-    the recipe is read when the run starts, as it is then."""
-
-    recipe_id: str = Field(..., max_length=64)
-    recipe: Optional[RecipeIn] = Field(
-        None, description="The recipe to run; null = as saved when the run starts"
-    )
-    full_refresh: bool = Field(
-        False, description="Ignore the published version and regenerate every source"
-    )
-    publish: bool = SCHEDULED_PUBLISH
-
-
-async def _run_github_recipe(
-    creds: Credentials,
-    options: BaseModel,
-    model_ref: Optional[str],
-    progress: ProgressFn,
-) -> JobOutcome:
-    if not isinstance(options, RecipeRunOptions):
-        raise TypeError(f"Expected RecipeRunOptions, got {type(options).__name__}")
-    recipe = options.recipe
-    if recipe is None:
-        try:
-            saved = await run_in_threadpool(
-                load_recipe, creds.user_id, options.recipe_id
-            )
-        except RecipeNotFoundError as exc:
-            raise qa_build.JobError(
-                "This run's recipe no longer exists: delete its schedule"
-            ) from exc
-        recipe = RecipeIn.model_validate(saved)
-    draft = await qa_dataset_job.generate_from_recipe(
-        creds,
-        recipe.model_dump(),
-        full_refresh=options.full_refresh,
-        model_ref=model_ref,
-        on_progress=progress,
-    )
-    return await _github_outcome(creds, draft, options.publish)
 
 
 # --- resume-qa -----------------------------------------------------------------
@@ -448,78 +312,9 @@ async def _run_vector_collection(
     )
 
 
-# --- knowledge-corpus ---------------------------------------------------------
-
-CorpusSource = Literal["profile", "github", "github_code", "github_docs"]
-
-
-class KnowledgeCorpusOptions(BaseModel):
-    sources: List[CorpusSource] = Field(
-        default_factory=lambda: list(get_args(CorpusSource)),
-        description="Splits to build",
-    )
-    dry_run: bool = Field(True, description="Build the corpus but don't publish it")
-    publish: bool = Field(
-        False, description="Publish whatever Dry Run says (a scheduled run)"
-    )
-
-
-async def _run_knowledge_corpus(
-    creds: Credentials,
-    options: BaseModel,
-    model_ref: Optional[str],
-    progress: ProgressFn,
-) -> JobOutcome:
-    if not isinstance(options, KnowledgeCorpusOptions):
-        raise TypeError(
-            f"Expected KnowledgeCorpusOptions, got {type(options).__name__}"
-        )
-    username = creds.github_username
-    if not username:
-        raise corpus_job.JobError(
-            "Your GitHub username is required (set it in Settings)"
-        )
-    hf_repo = creds.hf_corpus_repo
-    with tempfile.TemporaryDirectory() as tmp:
-        directory = Path(tmp)
-        manifest = await corpus_job.export_corpus(
-            directory,
-            list(options.sources) or list(corpus_job.KNOWN_SOURCES),
-            username,
-            creds.secret(GITHUB_TOKEN) or None,
-            hf_repo or "",
-        )
-        url = None
-        dry_run = options.dry_run and not options.publish
-        if not dry_run:
-            if not hf_repo:
-                raise corpus_job.JobError(
-                    "The corpus dataset repo is required in Settings"
-                )
-            url = await run_in_threadpool(
-                corpus_job.push_corpus, creds, directory, hf_repo
-            )
-    metrics = [(f["source"], f["records"]) for f in manifest.get("files", [])]
-    errors: List[str] = []
-    # The operator's site reads the corpus again — for an admin's run only:
-    # the URL and its secret are the server's (core/config.py).
-    if url and corpus_job.reindex_configured():
-        if await run_in_threadpool(user_is_admin, creds.user_id or ""):
-            problem = await corpus_job.notify_reindex()
-            metrics.append(("Reindex", "failed" if problem else "asked"))
-            if problem:
-                errors.append(problem)
-    return JobOutcome(
-        JobResult(dry_run=dry_run, url=url, metrics=metrics, errors=errors)
-    )
-
-
 # --- catalogue ----------------------------------------------------------------
 
-_GITHUB_USERNAME = ("your GitHub username", lambda c: bool(c.github_username))
 _HF_TOKEN = ("your Hugging Face token", lambda c: c.has(HF_TOKEN))
-_HF_QA_REPO = ("the Q&A dataset repo", lambda c: bool(c.hf_qa_repo))
-_HF_CORPUS_REPO = ("the corpus dataset repo", lambda c: bool(c.hf_corpus_repo))
 
 
 @dataclass(frozen=True)
@@ -551,8 +346,8 @@ class JobSpec:
     ] = None
     # Set for draft jobs: what the review shows (new pairs, pairs to review).
     preview: Optional[Callable[[Dict[str, Any]], Dict[str, Any]]] = None
-    # A listed job is one of the GitHub page's whole-account cards (GET /jobs,
-    # POST /jobs/{id}/run); the others are started from their own routes.
+    # A listed job is offered by GET /jobs and POST /jobs/{id}/run; the others
+    # are started from their own routes.
     listed: bool = True
     # Runs on the server's own keys (the Reactive Resume one): only an admin
     # may start or schedule it (services/schedules.py checks the role again).
@@ -631,10 +426,10 @@ async def _run_tabular_recipe(
 
 
 def _preview_recipe_draft(data: Dict[str, Any]) -> Dict[str, Any]:
-    """A recipe's Q&A draft reviews like a file draft (facts) or a GitHub Q&A
+    """A recipe's Q&A draft reviews like a file draft (facts) or a resume Q&A
     draft (LLM); a table has its own page."""
     if data.get("kind") == "qa_llm":
-        return _preview_github_personal(data)
+        return _preview_qa_draft(data)
     return _preview_generation(data)
 
 
@@ -679,46 +474,6 @@ JOBS: Dict[str, JobSpec] = {
     spec.id: spec
     for spec in (
         JobSpec(
-            id="github-personal",
-            title="GitHub personal Q&A",
-            description="Q&A pairs from your GitHub profile, repo READMEs and docs/ "
-            "folders. Generate a draft, review it, then publish it to your private "
-            "Hugging Face dataset. Incremental: only sources that changed since the "
-            "published version are sent to the model.",
-            requires=(_GITHUB_USERNAME, _HF_TOKEN, _HF_QA_REPO),
-            uses_model=True,
-            options=GitHubPersonalOptions,
-            runner=_run_github_personal,
-            publisher=_publish_github_personal,
-            preview=_preview_github_personal,
-        ),
-        JobSpec(
-            id="knowledge-corpus",
-            title="Knowledge corpus",
-            description="Retrieval corpus (profile, repos, code chunks, docs) built from "
-            "the GitHub API — no model involved — published to a private Hugging Face "
-            "dataset.",
-            requires=(_GITHUB_USERNAME, _HF_TOKEN, _HF_CORPUS_REPO),
-            uses_model=False,
-            options=KnowledgeCorpusOptions,
-            runner=_run_knowledge_corpus,
-        ),
-        JobSpec(
-            id=RECIPE_JOB_ID,
-            title="GitHub recipe",
-            description="Q&A pairs from what a dataset recipe selects on GitHub: "
-            "its repos, READMEs, docs/ files and profile facts. Started from the "
-            "GitHub page; stops at a draft to review, then publishes it to the "
-            "recipe's private Hugging Face dataset.",
-            requires=(_GITHUB_USERNAME, _HF_TOKEN),
-            uses_model=True,
-            options=RecipeRunOptions,
-            runner=_run_github_recipe,
-            publisher=_publish_github_personal,
-            preview=_preview_github_personal,
-            listed=False,
-        ),
-        JobSpec(
             id=resume_qa_job.RESUME_JOB_ID,
             title="Resume Q&A",
             description="Q&A pairs from one of your resumes on Reactive Resume — "
@@ -730,7 +485,7 @@ JOBS: Dict[str, JobSpec] = {
             options=ResumeQAOptions,
             runner=_run_resume_qa,
             publisher=_publish_resume_qa,
-            preview=_preview_github_personal,
+            preview=_preview_qa_draft,
             listed=False,
             admin_only=True,
         ),

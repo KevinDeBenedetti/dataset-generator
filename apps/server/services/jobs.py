@@ -1,6 +1,6 @@
 """Start, read, cancel and publish the runs of ``server.jobs.registry``.
 
-A run is *queued* here, from the GitHub page or a job's own route; a worker
+A run is *queued* here, from a job's own route; a worker
 executes it (services/queue.py) and the page polls its row in ``job_runs``. A
 draft job's run stops at a draft, published later by :func:`publish_run` —
 exactly what was reviewed, never a regeneration.

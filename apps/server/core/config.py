@@ -1,10 +1,8 @@
 from dataclasses import dataclass, field
 from typing import List, Optional
-from urllib.parse import urlsplit
 import base64
 import binascii
 import hashlib
-import ipaddress
 import hmac
 import logging
 import os
@@ -32,56 +30,6 @@ def _env(name: str, default: str = "") -> str:
     if value is None or not value.strip():
         return default
     return value
-
-
-_PRIVATE_NETWORKS = tuple(
-    ipaddress.ip_network(net)
-    for net in (
-        "10.0.0.0/8",
-        "172.16.0.0/12",
-        "192.168.0.0/16",
-        "100.64.0.0/10",  # carrier-grade NAT, the range VPN meshes use
-        "fc00::/7",
-    )
-)
-
-
-def _inside_the_network(host: str) -> bool:
-    """A host whose traffic never leaves the deployment's own network: a
-    cluster-internal name (``server``, ``*.svc``, ``*.svc.cluster.local``,
-    ``*.internal``, ``*.local``), loopback, or a private address."""
-    host = host.lower().rstrip(".")
-    if not host:
-        return False
-    if "." not in host or host.endswith(
-        (".svc", ".svc.cluster.local", ".cluster.local", ".internal", ".local")
-    ):
-        return True
-    try:
-        address = ipaddress.ip_address(host)
-    except ValueError:
-        return False
-    # The networks a deployment's own traffic uses — not ``is_private``, which
-    # also covers documentation and other reserved ranges.
-    return address.is_loopback or any(address in net for net in _PRIVATE_NETWORKS)
-
-
-def _reindex_problems(url: str, secret: str) -> List[str]:
-    """What's unsafe in the corpus reindex settings (jobs/corpus.py): set both
-    or neither, and never the bearer secret in clear to a public host."""
-    if not url and not secret:
-        return []
-    if not (url and secret):
-        return ["CORPUS_REINDEX_URL and CORPUS_REINDEX_SECRET go together: set both"]
-    parts = urlsplit(url)
-    if parts.scheme == "https":
-        return []
-    if parts.scheme == "http" and _inside_the_network(parts.hostname or ""):
-        return []  # an in-cluster Service: the secret never leaves the network
-    return [
-        "CORPUS_REINDEX_URL must be https, or http to an address inside the "
-        f"network (a cluster Service): it carries CORPUS_REINDEX_SECRET (got '{url}')"
-    ]
 
 
 _ADMIN_USERNAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
@@ -322,16 +270,6 @@ class Config:
         default_factory=lambda: _flag("SERVER_LLM_FOR_ADMINS", False)
     )
 
-    # --- The GitHub Q&A dataset's card (jobs/qa_dataset.py) ------------------
-    # The license it states (e.g. cc-by-4.0, or "other" with a link). The
-    # server's own setting: a user can't save it.
-    hf_qa_dataset_license: str = field(
-        default_factory=lambda: _env("HF_QA_DATASET_LICENSE", "")
-    )
-    hf_qa_dataset_license_link: str = field(
-        default_factory=lambda: _env("HF_QA_DATASET_LICENSE_LINK", "")
-    )
-
     # --- Reactive Resume (services/reactive_resume.py) ----------------------
     # The Resume page lists what this API key of the operator's account can
     # read, on this instance (its root; blank: the hosted https://rxresu.me).
@@ -341,17 +279,6 @@ class Config:
     )
     reactive_resume_api_key: str = field(
         default_factory=lambda: _env("REACTIVE_RESUME_API_KEY", ""), repr=False
-    )
-
-    # --- After a corpus publish (jobs/corpus.py notify_reindex) --------------
-    # The site that indexes the knowledge corpus: this URL is POSTed, with the
-    # secret as a bearer token, once an admin's corpus run has published. Both
-    # are the operator's, so only an admin's run calls it. Blank: nothing is.
-    corpus_reindex_url: str = field(
-        default_factory=lambda: _env("CORPUS_REINDEX_URL", "")
-    )
-    corpus_reindex_secret: str = field(
-        default_factory=lambda: _env("CORPUS_REINDEX_SECRET", ""), repr=False
     )
 
     # --- Jobs ---------------------------------------------------------------
@@ -382,7 +309,7 @@ class Config:
     quota_datasets: int = field(
         default_factory=lambda: int(_env("QUOTA_DATASETS", "50"))
     )
-    # Dataset recipes per user (services/recipes.py): rows of a few KB each.
+    # Recipes per user (services/data_sources.py): rows of a few KB each.
     quota_recipes: int = 50
 
     # --- Storage ------------------------------------------------------------
@@ -568,9 +495,6 @@ class Config:
             problems.append(
                 f"FRONTEND_URL must be the public https URL (got '{self.frontend_url}')"
             )
-        problems += _reindex_problems(
-            self.corpus_reindex_url, self.corpus_reindex_secret
-        )
         return problems
 
     def ensure_production_config(self) -> None:

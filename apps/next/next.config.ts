@@ -28,9 +28,13 @@ const nextConfig: NextConfig = {
     return [{ source: '/api/:path*', destination: `${API_INTERNAL_URL}/:path*` }]
   },
 
-  // The Jobs page's whole-account jobs moved to the GitHub page.
+  // The Jobs page, then the GitHub page, are gone: an old link lands on the
+  // dashboard.
   async redirects() {
-    return [{ source: '/jobs', destination: '/github', permanent: false }]
+    return [
+      { source: '/jobs', destination: '/dashboard', permanent: false },
+      { source: '/github', destination: '/dashboard', permanent: false },
+    ]
   },
 
   // The Content-Security-Policy (needs a per-request nonce) is set in proxy.ts.

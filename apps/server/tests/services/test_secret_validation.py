@@ -2,7 +2,6 @@
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import httpx2
 import pytest
 
 from server.services import secret_validation as sv
@@ -10,44 +9,6 @@ from server.services.secret_validation import check_secret
 from server.tests.creds import make_creds
 
 KEY = "sk-canary-0123456789abcdef"
-
-
-class _Client:
-    """An ``httpx2.AsyncClient`` stand-in answering one GET."""
-
-    def __init__(self, response=None, error=None):
-        self.response, self.error = response, error
-        self.seen: tuple = ()
-
-    async def __aenter__(self):
-        return self
-
-    async def __aexit__(self, *exc):
-        return None
-
-    async def get(self, url, headers=None):
-        self.seen = (url, headers)
-        if self.error:
-            raise self.error
-        return self.response
-
-
-def _patch_http(client):
-    return patch.object(sv.httpx2, "AsyncClient", lambda **kw: client)
-
-
-async def test_github_token_ok_and_rejected():
-    ok = _Client(httpx2.Response(200, json={}))
-    with _patch_http(ok):
-        result = await check_secret("github_token", "ghp_x" * 5, make_creds())
-    assert result.ok and ok.seen[0] == "https://api.github.com/user"
-    assert ok.seen[1]["Authorization"] == "Bearer " + "ghp_x" * 5
-
-    with _patch_http(_Client(httpx2.Response(401))):
-        assert (await check_secret("github_token", "bad", make_creds())).ok is False
-    with _patch_http(_Client(error=httpx2.ConnectError("down"))):
-        result = await check_secret("github_token", "bad", make_creds())
-    assert not result.ok and "Could not reach" in result.message
 
 
 @pytest.mark.parametrize(

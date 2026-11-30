@@ -16,7 +16,7 @@ import {
 import { Slider } from '@/components/ui/slider'
 import { ModelSelect } from '@/components/app/model-select'
 import { useGenerateStore } from '@/stores/generate'
-import { HF_REPO_PATTERN, defaultTargetRepo } from '@/components/github/recipe-state'
+import { HF_REPO_PATTERN, defaultTargetRepo } from '@/lib/hf-repo'
 import { useGenerateDataset, useHubDatasets } from '@/hooks'
 
 // Labels are message keys: `generate.form.languages.<value>`.

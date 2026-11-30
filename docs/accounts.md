@@ -41,7 +41,7 @@ minute per IP and every attempt is in the audit log (`admin.login.success`,
 `admin.login.failure`), never with the values typed. Rotating
 `ADMIN_PASSWORD_HASH` refuses the old password at once; open sessions end with
 **Sign out everywhere**. This admin acts with the server's own keys
-(`ADMIN_HF_TOKEN`, else `HF_TOKEN`, and `OPENAI_*`, `GITHUB_*`): its Settings has
+(`ADMIN_HF_TOKEN`, else `HF_TOKEN`, and `OPENAI_*`): its Settings has
 nothing to fill.
 
 Until SSO is retired, verified emails listed in `ADMIN_EMAILS` are made admin at
@@ -89,8 +89,8 @@ Every dataset, run, model default and quality-rule set belongs to a user;
 another user's resource answers **404**. `tests/api/test_tenant_isolation.py` walks
 every route and fails on any new one it can't classify.
 
-Each user enters their own OpenAI-compatible key (and its base URL), Hugging
-Face token and GitHub details in **Settings**. One exception, off unless the deployment sets
+Each user enters their own OpenAI-compatible key (and its base URL) and
+Hugging Face token in **Settings**. One exception, off unless the deployment sets
 `SERVER_LLM_FOR_ADMINS=true`: an admin who saved no OpenAI-compatible key calls
 the server's endpoint with the server's key — a gateway the operator runs, such
 as LiteLLM (see [Configuration](./configuration.md)). The role is read at each

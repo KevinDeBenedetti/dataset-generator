@@ -1,74 +1,12 @@
 /* ============================================================
-   The GitHub page: account, recipe, repos and a repo's panel.
-   Shares the hub-* classes of datasets/hub.css.
+   The gh-* layout the Resume page and a Q&A draft's review share:
+   a list and its panel, a schedule, the pairs to review.
+   (Named after the GitHub page they came from.) Shares the hub-*
+   classes of datasets/hub.css.
    ============================================================ */
 
 .gh-page > .card {
   margin-bottom: 16px;
-}
-
-/* ---------- Sections: whole-account jobs, recipes ---------- */
-.gh-section-head {
-  margin: 8px 0 10px;
-}
-.gh-jobs {
-  margin-bottom: 16px;
-}
-.gh-jobs-grid {
-  align-items: start;
-  gap: 16px;
-}
-
-/* ---------- Account ---------- */
-.gh-account {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 18px 20px;
-  flex-wrap: wrap;
-}
-.gh-avatar {
-  width: 48px;
-  height: 48px;
-  font-size: 16px;
-  flex: none;
-}
-.gh-account-text {
-  flex: 1;
-  min-width: 220px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.gh-account-name {
-  font-weight: 600;
-  font-size: 15px;
-}
-.gh-account-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 12.5px;
-  color: var(--muted-foreground);
-}
-.gh-quota {
-  text-align: right;
-}
-.gh-quota-val {
-  font-size: 20px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.gh-quota.is-low .gh-quota-val {
-  color: var(--warning);
-}
-
-/* ---------- Recipe ---------- */
-.gh-recipe {
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 .gh-recipe-row {
   display: flex;
@@ -80,18 +18,7 @@
   flex: 1;
   min-width: 200px;
 }
-.gh-recipe-pick {
-  flex: 1.2;
-}
 .gh-inline {
-  display: flex;
-  gap: 8px;
-}
-.gh-recipe-foot {
-  align-items: center;
-}
-.gh-recipe-actions {
-  margin-left: auto;
   display: flex;
   gap: 8px;
 }
@@ -135,22 +62,6 @@
   gap: 4px 18px;
   font-size: 13.5px;
 }
-.gh-new-recipe {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  align-items: flex-start;
-}
-.gh-new-recipe > .field {
-  flex: 1;
-  min-width: 220px;
-}
-.gh-new-actions {
-  display: flex;
-  gap: 8px;
-  align-self: flex-end;
-  padding-bottom: 22px;
-}
 .input[aria-invalid='true'] {
   border-color: var(--destructive);
 }
@@ -174,9 +85,6 @@
 /* ---------- Repos ---------- */
 .gh-repos {
   padding: 16px;
-}
-.gh-repos-tools {
-  margin-bottom: 10px;
 }
 .gh-lang {
   width: auto;
@@ -209,23 +117,6 @@
 }
 .gh-repo.is-open {
   background: color-mix(in oklch, var(--muted) 60%, transparent);
-}
-.gh-repo-pick {
-  display: inline-flex;
-  flex: none;
-  padding: 10px;
-  margin: -10px;
-  cursor: pointer;
-}
-.gh-repo-pick:has(:disabled) {
-  cursor: default;
-}
-.gh-repo-check {
-  margin-top: 3px;
-  width: 15px;
-  height: 15px;
-  accent-color: var(--primary);
-  flex: none;
 }
 .gh-repo-main {
   flex: 1;
@@ -274,10 +165,6 @@
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.gh-repo-picked {
-  color: var(--info);
-  font-weight: 500;
-}
 
 /* ---------- Repo panel ---------- */
 .gh-panel {
@@ -303,90 +190,10 @@
   display: flex;
   gap: 2px;
 }
-.gh-panel-pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 18px;
-  align-items: center;
-  padding: 0 18px 12px;
-}
-.gh-panel-tabs {
-  margin: 0 18px 12px;
-  align-self: flex-start;
-  max-width: calc(100% - 36px);
-  overflow-x: auto;
-}
 .gh-panel-body {
   padding: 0 18px 18px;
   overflow-y: auto;
   min-height: 0;
-}
-.gh-overview {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.gh-model-input {
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 420px;
-  overflow-y: auto;
-}
-.gh-readme,
-.gh-doc-body {
-  padding: 0;
-  font-size: 13.5px;
-}
-.gh-docs {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.gh-docs-mode {
-  align-self: flex-start;
-}
-.gh-doc-list {
-  list-style: none;
-  border: 1px solid var(--border);
-  border-radius: calc(var(--radius) - 2px);
-}
-.gh-doc-list li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 10px;
-  border-bottom: 1px solid var(--border);
-}
-.gh-doc-list li:last-child {
-  border-bottom: none;
-}
-.gh-doc-list li.is-open {
-  background: color-mix(in oklch, var(--muted) 60%, transparent);
-}
-.gh-doc-list input {
-  accent-color: var(--primary);
-}
-.gh-doc-path {
-  flex: 1;
-  min-width: 0;
-  text-align: left;
-  background: none;
-  border: none;
-  padding: 0;
-  font-size: 12.5px;
-  color: inherit;
-  cursor: pointer;
-  word-break: break-all;
-}
-.gh-doc-path:hover {
-  text-decoration: underline;
-}
-.gh-doc {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
 }
 
 /* ---------- Draft review ---------- */

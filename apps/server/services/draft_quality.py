@@ -24,8 +24,9 @@ from server.services.quality_rules import get_quality_rules, rejection_reason
 # draft answers in seconds. The pairs beyond it are not compared.
 MAX_CHECKED = 400
 
-# Pairs built from exact data, not written by a model (jobs/qa_dataset.py
-# DETERMINISTIC_CATEGORIES, the resume job's facts): the rules don't apply.
+# Pairs built from exact data, not written by a model (the resume job's facts,
+# and the GitHub Q&A's profile and repo facts of older drafts): the rules
+# don't apply.
 FACT_CATEGORIES = ("profile", "repo")
 
 

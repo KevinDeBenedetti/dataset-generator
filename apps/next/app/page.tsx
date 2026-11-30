@@ -177,7 +177,7 @@ export default function HomePage() {
             <span className="text-muted-foreground">{t('terminal.comment')}</span>
             {'\n'}
             <span className="text-success">$</span> <span className="text-info">datasetgen</span>{' '}
-            generate <span className="text-warning">--github</span> octocat{' '}
+            generate <span className="text-warning">--url</span> https://example.com/docs{' '}
             <span className="text-warning">--lang</span> en{' '}
             <span className="text-warning">--n</span> 50{'\n'}
             <span className="text-muted-foreground">→ ingestion </span>{' '}

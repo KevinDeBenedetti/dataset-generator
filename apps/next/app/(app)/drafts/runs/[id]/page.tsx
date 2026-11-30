@@ -1,9 +1,9 @@
 'use client'
 
 import '../../../datasets/hub.css'
-import '../../../github/github.css'
+import '../../../qa-layout.css'
 import { useParams } from 'next/navigation'
-import { DraftReview } from '@/components/github/draft-review'
+import { DraftReview } from '@/components/review/draft-review'
 
 // One draft (a recipe run, a file or a web page): review it, then publish it.
 export default function DraftReviewPage() {

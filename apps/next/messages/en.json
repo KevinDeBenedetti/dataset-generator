@@ -54,7 +54,6 @@
     "datasets": "Datasets",
     "collections": "Collections",
     "drafts": "Drafts",
-    "github": "GitHub",
     "resume": "Resume",
     "generate": "Generate",
     "qualityControl": "Quality control",
@@ -361,10 +360,10 @@
       "closeMenu": "Close the menu"
     },
     "hero": {
-      "badge": "File / GitHub → LLM → dataset pipeline, open-source",
+      "badge": "File / open data → LLM → dataset pipeline, open-source",
       "title": "Clean Q/A datasets,",
       "titleMuted": "straight from your files and repos.",
-      "lead": "Mine files and GitHub repos, generate context-aware question-answer pairs with an LLM, catch duplicates, and export to JSONL or CSV — all from a single interface.",
+      "lead": "Mine files, web pages and open data, generate context-aware question-answer pairs with an LLM, catch duplicates, and export to JSONL or CSV — all from a single interface.",
       "generate": "Generate a dataset",
       "viewDashboard": "View the dashboard",
       "languages": "languages — FR · EN · ES · DE",
@@ -380,7 +379,7 @@
       "items": {
         "ingestion": {
           "title": "Multi-source ingestion",
-          "description": "File upload (PDF/image, read by your LLM) or a GitHub account's public docs."
+          "description": "File upload (PDF/image, read by your LLM), a web page, or an open-data source."
         },
         "generation": {
           "title": "LLM Q/A generation",
@@ -410,7 +409,7 @@
       "steps": {
         "ingestion": {
           "title": "Ingestion",
-          "description": "Read a file or fetch GitHub docs."
+          "description": "Read a file, a web page or an open-data source."
         },
         "cleaning": {
           "title": "Cleaning",
@@ -533,7 +532,7 @@
       "draftReady": "Draft ready: review the pairs before they go to Hugging Face.",
       "reviewDraft": "Review the draft",
       "generatedDataset": "Generated Dataset",
-      "footnote": "Datasets from your GitHub account (Q&A pairs, the knowledge corpus) are generated on the <github>GitHub page</github>; duplicates across a dataset are analysed and cleaned on <quality>Quality control</quality>."
+      "footnote": "Duplicates across a dataset are analysed and cleaned on <quality>Quality control</quality>."
     },
     "form": {
       "draftReady": "Draft ready: review it before it goes to Hugging Face",
@@ -661,7 +660,7 @@
         "size": "Largest"
       },
       "emptyTitle": "No dataset in {namespace} yet",
-      "emptyDescription": "Generate one from a file, a web page or GitHub, review it in Drafts, then publish it to Hugging Face: it shows up here.",
+      "emptyDescription": "Generate one from a file or a web page, review it in Drafts, then publish it to Hugging Face: it shows up here.",
       "drafts": "Drafts",
       "noMatch": "No dataset matches these filters.",
       "downloadsTitle": "Downloads, last 30 days",
@@ -865,7 +864,7 @@
     "subtitle": "Generated Q/A pairs waiting for review. Review one, then publish it to Hugging Face: published datasets are listed under <datasets>Datasets</datasets>.",
     "toReview": {
       "title": "To review",
-      "empty": "Nothing waiting. Generate from a file or a web page, or run a GitHub recipe.",
+      "empty": "Nothing waiting. Generate from a file or a web page, or run a recipe.",
       "new": "{count} new",
       "review": "Review"
     },
@@ -921,187 +920,9 @@
       }
     }
   },
-  "github": {
-    "subtitle": "Your public GitHub data and the datasets made from it: from your whole account, or from a recipe that picks repos, READMEs and docs. A Q&A generation stops at a draft you review before it is published to Hugging Face.",
-    "readingAccount": "Reading your GitHub account…",
-    "fromRecipe": "From a recipe",
-    "startRecipe": {
-      "title": "Start a recipe",
-      "description": "A recipe picks the repos, READMEs and docs files a dataset is generated from, and names the Hugging Face dataset it publishes to."
-    },
-    "listingRepos": "Listing your repos…",
-    "account": {
-      "publicRepos": "{count, plural, one {{formatted} public repo} other {{formatted} public repos}}",
-      "followers": "{count, plural, one {{formatted} follower} other {{formatted} followers}}",
-      "requestsLeft": "GitHub requests left",
-      "resetsNow": "resets now",
-      "resetsIn": "resets in {minutes} min",
-      "addToken": "<link>Add a GitHub token</link> to raise it to 5,000 an hour."
-    },
-    "problem": {
-      "connectTitle": "Connect your GitHub account",
-      "rateLimitTitle": "GitHub rate limit reached",
-      "readFailedTitle": "Couldn't read GitHub",
-      "connectDescription": "Save your GitHub username in Settings: this page reads its public repos, READMEs and docs.",
-      "openSettings": "Open Settings"
-    },
-    "jobs": {
-      "title": "From your whole account",
-      "description": "Built from every public repo of your account, and published to the dataset repos saved in Settings.",
-      "loadFailed": "Failed to load the jobs",
-      "loading": "Loading the jobs…"
-    },
-    "recipe": {
-      "created": "Recipe \"{name}\" created",
-      "name": "Recipe name",
-      "namePlaceholder": "Portfolio Q&A",
-      "dataset": "Hugging Face dataset",
-      "datasetHint": "Created private on the first publish.",
-      "create": "Create recipe",
-      "newTitle": "New recipe",
-      "label": "Recipe",
-      "new": "New",
-      "publishesTo": "Publishes to",
-      "model": "Model",
-      "profileFacts": "Profile facts (who you are, your stack, your projects)",
-      "reposSelected": "{count, plural, one {# repo selected} other {# repos selected}}",
-      "saving": "Saving…",
-      "unsaved": "Unsaved changes",
-      "saved": "Saved",
-      "generate": "Generate draft",
-      "nothingSelected": "Select a repo or the profile facts first",
-      "generationQueued": "Generation queued: it runs on the server.",
-      "confirmDelete": "Delete the recipe \"{name}\"? Its Hugging Face dataset stays."
-    },
-    "run": {
-      "queued": "Queued — waiting for a worker.",
-      "generating": "Generating… {done}/{total} repos",
-      "generatingLabel": "Generating… {done}/{total} repos · {label}",
-      "reading": "Reading GitHub…",
-      "cancelling": "Cancelling…",
-      "publishing": "Publishing to Hugging Face…",
-      "published": "Published {date} · <link>Open the dataset</link>",
-      "publishedUndated": "Published · <link>Open the dataset</link>",
-      "new": "<b>{count}</b> new",
-      "kept": "<b>{count}</b> kept",
-      "heldOut": "<b>{count}</b> held out",
-      "removed": "<b>{count}</b> removed",
-      "draftReady": "Draft ready: review it before it goes to Hugging Face.",
-      "reviewDraft": "Review the draft",
-      "cancelled": "The last generation was cancelled.",
-      "interrupted": "The last generation was interrupted (its worker stopped). Generate again.",
-      "failed": "The last generation failed: {error}",
-      "unknownError": "unknown error"
-    },
-    "schedule": {
-      "publishLabel": "Publish what passes the checks at once, and keep the doubtful pairs for review",
-      "description": "At {time} UTC, from the recipe as it is then. A run that finds nothing changed on GitHub makes no model call and publishes nothing. One recipe runs at a time: another one at the same time starts once it is done.",
-      "nextRun": "Next run: {date}."
-    },
-    "repos": {
-      "searchPlaceholder": "Search repos, descriptions, topics",
-      "language": "Language",
-      "allLanguages": "All languages",
-      "selectedOnly": "Selected only",
-      "showHidden": "Show forks and archived ({count})",
-      "shownOf": "{shown} of {total}",
-      "noMatch": "No repo matches.",
-      "useInRecipe": "Use {repo} in the recipe",
-      "fork": "fork",
-      "archived": "archived",
-      "selection": {
-        "defaultDocs": "default docs",
-        "noDocs": "no docs",
-        "docs": "{count, plural, one {# doc} other {# docs}}",
-        "withReadme": "README · {docs}"
-      }
-    },
-    "panel": {
-      "openOnGitHub": "Open on GitHub",
-      "useRepo": "Use this repo",
-      "readmeAndMetadata": "README and metadata",
-      "notEligible": "Forks and archived repos are left out.",
-      "sections": "Repo sections",
-      "tabs": {
-        "overview": "What the model sees",
-        "readme": "README",
-        "docs": "Docs",
-        "docsCount": "Docs ({count})"
-      },
-      "reading": "Reading {repo} on GitHub…",
-      "modelInput": "The overview call gets exactly this text ({count} characters); its hash decides whether the next run regenerates it.",
-      "readmeCut": "Cut at {count} characters: the model reads no more.",
-      "noReadme": "No README."
-    },
-    "docs": {
-      "reading": "Reading {path}…",
-      "truncated": "The model reads the first {count} characters.",
-      "whole": "The model reads all of it.",
-      "none": "This repo has no Markdown or text file under docs/.",
-      "modeLegend": "Which docs files to use",
-      "modes": {
-        "default": "Default pick",
-        "custom": "Choose files"
-      },
-      "limits": "The default pick is the first {files} readable files. Files over {size} are skipped; each is cut at {chars} characters.",
-      "use": "Use {path}",
-      "tooLarge": "too large"
-    }
-  },
   "jobs": {
-    "serverDefault": "Server default",
-    "model": "Model",
-    "configured": "Configured",
-    "notConfigured": "Not configured",
-    "missing": "Not configured — add {missing} in <link>Settings</link>.",
-    "start": {
-      "draft": "Generate draft",
-      "dryRun": "Run (dry run)",
-      "publish": "Run & publish"
-    },
-    "running": "Running…",
-    "reviewFirst": "Nothing is published until you review the draft.",
-    "errors": "{count, plural, one {# non-fatal error} other {# non-fatal errors}} — those sources are retried next run",
-    "grounding": "grounding {percent}%",
-    "draft": {
-      "published": "Published to Hugging Face",
-      "title": "Review the draft",
-      "summary": "{kept, plural, one {# pair} other {# pairs}} carried over unchanged, {added} new. Untick what you don't want published.",
-      "summaryHeld": "{kept, plural, one {# pair} other {# pairs}} carried over unchanged, {added} new, {held} held out (answer far from its source — off by default). Untick what you don't want published.",
-      "unchanged": "Nothing changed since the published version — no new pair.",
-      "newPairs": "New pairs",
-      "selected": "{selected}/{total} selected",
-      "toReview": "To review",
-      "included": "{included}/{total} included",
-      "publishing": "Publishing…",
-      "publish": "Publish {count, plural, one {# pair} other {# pairs}} to Hugging Face",
-      "target": "→ {repo} (private)"
-    },
-    "run": {
-      "stopping": "Stopping…",
-      "queued": "Queued — waiting for a worker to pick it up.",
-      "publishing": "Publishing to Hugging Face…",
-      "generating": "Generating… {done}/{total} repos",
-      "fetching": "Fetching your GitHub repositories…",
-      "background": "Runs on the server — you can leave this page and come back.",
-      "cancelled": "The last run was cancelled.",
-      "interrupted": "The last run was interrupted (its worker stopped). Start it again.",
-      "failed": "The last run failed: {error}",
-      "publishedAt": "Published {date}.",
-      "published": "Published.",
-      "dryRun": "Dry run complete — nothing published.",
-      "viewOnHub": "View on Hugging Face"
-    },
     "schedule": {
-      "stale": "The schedule runs with other options than these.",
-      "staleModel": "The schedule runs with other options or another model than these.",
-      "replace": "Schedule these instead",
       "publishDraft": "Publish what passes the checks at once, and keep the doubtful pairs for review",
-      "publishBuilt": "Publish what it builds",
-      "hint": "At {time} UTC, with the options saved with the schedule.",
-      "hintModel": "At {time} UTC, with the options and the model saved with the schedule.",
-      "noChange": "A run that finds nothing changed makes no model call.",
-      "nextRun": "Next run: {date}.",
       "regenerate": "Regenerate",
       "every": {
         "off": "Only when I start it",
@@ -1184,7 +1005,6 @@
     "title": "Review: {name}",
     "fallbackName": "Draft",
     "back": {
-      "github": "GitHub",
       "resume": "Resume",
       "drafts": "Drafts"
     },
@@ -1192,8 +1012,8 @@
     "generatedWith": "generated with {model}",
     "waiting": {
       "queued": "Queued — waiting for a worker.",
-      "generating": "Generating… {done}/{total} repos",
-      "reading": "Reading GitHub…",
+      "generating": "Generating… {done}/{total}",
+      "reading": "Reading the sources…",
       "ready": "The draft shows up here when it is ready."
     },
     "publishing": "Publishing…",
@@ -1697,7 +1517,7 @@
     "keys": {
       "title": "Your keys",
       "description": "Every model call and Hugging Face upload runs on <strong>your own</strong> keys. They are stored encrypted, only ever sent to their provider, and nobody — administrators included — can read them back.",
-      "managedByDeployment": "Your keys are managed by the deployment: this account acts with the server's own keys (ADMIN_HF_TOKEN or HF_TOKEN, OPENAI_*, GITHUB_*). There is nothing to save here."
+      "managedByDeployment": "Your keys are managed by the deployment: this account acts with the server's own keys (ADMIN_HF_TOKEN or HF_TOKEN, OPENAI_*). There is nothing to save here."
     },
     "models": {
       "title": "Models",
@@ -1713,10 +1533,6 @@
         "huggingFace": {
           "title": "Hugging Face",
           "description": "Where your jobs and dataset exports publish (always as private repos)."
-        },
-        "github": {
-          "title": "GitHub",
-          "description": "Public repositories are read to build your datasets."
         }
       },
       "secrets": {
@@ -1727,10 +1543,6 @@
         "hf_token": {
           "label": "Access token",
           "help": "A token with write access, from huggingface.co/settings/tokens."
-        },
-        "github_token": {
-          "label": "Personal access token (optional)",
-          "help": "Without one GitHub allows 60 requests an hour — too few for a code export."
         }
       },
       "settings": {
@@ -1742,18 +1554,6 @@
           "label": "Namespace (optional)",
           "placeholder": "your-user-or-org",
           "help": "Defaults to the account the token belongs to."
-        },
-        "hf_qa_repo": {
-          "label": "Q&A dataset repo",
-          "help": "Where the GitHub personal Q&A job publishes."
-        },
-        "hf_corpus_repo": {
-          "label": "Corpus dataset repo",
-          "help": "Where the knowledge corpus job publishes."
-        },
-        "github_username": {
-          "label": "Username",
-          "help": "Whose public repositories the jobs read."
         }
       },
       "secretSaved": "{label} saved",

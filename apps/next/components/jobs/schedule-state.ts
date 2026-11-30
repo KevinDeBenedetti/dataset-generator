@@ -54,28 +54,6 @@ export function toSchedule(form: ScheduleForm): ScheduleTiming | null {
   return { every: form.every, ...timeOf(form.time), publish: form.publish }
 }
 
-/** One option's value, compared: no value and null alike, a list whatever
- * its order. */
-function comparable(value: unknown): string {
-  if (value === undefined || value === null || value === '') return 'null'
-  if (Array.isArray(value)) return JSON.stringify(value.map(String).toSorted())
-  return JSON.stringify(value)
-}
-
-/** Whether a schedule would run with other options or another model than the
- * card shows now. A key one side leaves out counts as its default (null). */
-export function differsFromCard(
-  saved: { options?: Record<string, unknown>; model_ref?: string | null },
-  card: { options: Record<string, unknown>; modelRef: string | null },
-): boolean {
-  const savedOptions = saved.options ?? {}
-  const keys = new Set([...Object.keys(savedOptions), ...Object.keys(card.options)])
-  for (const key of keys) {
-    if (comparable(savedOptions[key]) !== comparable(card.options[key])) return true
-  }
-  return comparable(saved.model_ref) !== comparable(card.modelRef)
-}
-
 /** Why a schedule's latest time started no run, as its server keeps it. */
 export interface ScheduleSkip {
   reason: string

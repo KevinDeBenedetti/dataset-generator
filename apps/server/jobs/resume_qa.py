@@ -10,15 +10,15 @@ out. Two kinds of pairs:
   touch — email, website and links, never the phone number. Exact answers, no
   model, rebuilt every run, in the resume's language (or the one asked for).
 * **generated** pairs: one model call per batch of a section's items, in that
-  language, checked like the GitHub Q&A's (jobs/qa_dataset.py): a rephrasing
+  language, checked by the shared build (jobs/qa_build.py): a rephrasing
   of an existing question is dropped, an answer far from its item is held out
   for review.
 
 Incremental: every item is a source hashed into the published manifest, so an
 unchanged item keeps its pairs with no model call and an untouched resume
-costs nothing. The dataset has the GitHub Q&A's columns — ``source`` is
+costs nothing. The dataset has the shared Q&A columns (jobs/qa_build.py) — ``source`` is
 ``"resume"``, ``category`` the section's key, ``sources`` the items a pair
-came from — so the two join as they are.
+came from.
 """
 
 import asyncio
@@ -553,7 +553,7 @@ async def build_resume_dataset(
     unanswerable: int = 0,
 ) -> QADataset:
     """The next version of the resume's dataset from ``previous`` (empty: a
-    full run), like :func:`server.jobs.qa_dataset.build_qa_dataset`:
+    full run):
 
     1. every source (the basics, the summary, each item) is hashed; an
        unchanged item keeps its pairs with no model call, a removed item's
@@ -771,8 +771,7 @@ async def generate(
 ) -> Draft:
     """The next version of the resume's Q&A dataset, without publishing it.
 
-    Like the GitHub Q&A's :func:`server.jobs.qa_dataset.generate`: the Hugging
-    Face token is checked before any model usage is spent, the run is
+    The Hugging Face token is checked before any model usage is spent, the run is
     incremental against ``target_repo`` (``full_refresh`` ignores it), and
     ``model_ref`` picks the model (default: your LLM). The resume is read with
     the server's Reactive Resume key.

@@ -10,18 +10,16 @@ import {
   type SettingKey,
 } from '@/api/sdk'
 import { MODELS_QUERY_KEY } from './use-models'
-import { JOBS_QUERY_KEY } from './use-jobs'
 
 export const SECRETS_QUERY_KEY = ['me', 'secrets']
 export const SETTINGS_QUERY_KEY = ['me', 'settings']
 
-// What is configured changes what the Models and GitHub pages can offer.
+// What is configured changes what the Models page can offer.
 function useRefreshDependents() {
   const queryClient = useQueryClient()
   return () => {
     queryClient.invalidateQueries({ queryKey: SECRETS_QUERY_KEY })
     queryClient.invalidateQueries({ queryKey: MODELS_QUERY_KEY })
-    queryClient.invalidateQueries({ queryKey: JOBS_QUERY_KEY })
   }
 }
 

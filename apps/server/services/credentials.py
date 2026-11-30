@@ -30,25 +30,20 @@ from server.core.config import _env, config
 # Secret kinds (the ``kind`` of a ``user_secrets`` row) and what each one is.
 OPENAI_API_KEY = "openai_api_key"
 HF_TOKEN = "hf_token"  # noqa: S105 — a kind's name, not a value
-GITHUB_TOKEN = "github_token"  # noqa: S105 — a kind's name, not a value
 
-SECRET_KINDS = (OPENAI_API_KEY, HF_TOKEN, GITHUB_TOKEN)
+SECRET_KINDS = (OPENAI_API_KEY, HF_TOKEN)
 # Kinds whose last four characters are safe to show ("…sk-…a1b2"). An OAuth
 # token's tail says as much about the account as its head, so those get none.
-HINT_KINDS = (OPENAI_API_KEY, HF_TOKEN, GITHUB_TOKEN)
+HINT_KINDS = (OPENAI_API_KEY, HF_TOKEN)
 
 # Non-secret settings a user can save, and the env var each falls back to.
 SETTING_ENV = {
     "openai_base_url": "OPENAI_BASE_URL",
     "hf_namespace": "HF_NAMESPACE",
-    "hf_qa_repo": "HF_QA_DATASET_REPO",
-    "hf_corpus_repo": "HF_DATASET_REPO",
-    "github_username": "GITHUB_USERNAME",
 }
 _SECRET_ENV = {
     OPENAI_API_KEY: "OPENAI_API_KEY",
     HF_TOKEN: "HF_TOKEN",
-    GITHUB_TOKEN: "GITHUB_TOKEN",
 }
 
 
@@ -61,12 +56,8 @@ def _secret(value: Optional[str]) -> Optional[SecretStr]:
 class Credentials:
     openai_api_key: Optional[SecretStr] = None
     hf_token: Optional[SecretStr] = None
-    github_token: Optional[SecretStr] = None
     openai_base_url: str = ""
     hf_namespace: str = ""
-    hf_qa_repo: str = ""
-    hf_corpus_repo: str = ""
-    github_username: str = ""
     # True when ``openai_base_url`` comes from the operator's own env (it may be a
     # private gateway); a URL a user typed is never trusted (core/net.py applies).
     base_url_trusted: bool = False
@@ -156,7 +147,7 @@ def resolve_credentials(user_id: str, is_admin: Optional[bool] = None) -> Creden
     )
 
     # The admin signed in from the deployment's secrets acts with the server's
-    # own keys (ADMIN_HF_TOKEN or HF_TOKEN, OPENAI_*, GITHUB_*): nothing to save.
+    # own keys (ADMIN_HF_TOKEN or HF_TOKEN, OPENAI_*): nothing to save.
     from server.auth import admin_secrets
 
     if admin_secrets.configured() and user_is_secrets_admin(user_id):

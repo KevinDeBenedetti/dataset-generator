@@ -15,13 +15,12 @@ from server.api import (
     collections,
     dataset,
     generate,
-    github,
     hub,
     jobs,
     models,
     q_a,
     quality_rules,
-    recipes,
+    data_sources,
     resumes,
 )
 from server.core.database import get_db
@@ -36,8 +35,7 @@ def _build_protected_app(test_db):
     auth_required = [Depends(get_current_user)]
     app.include_router(dataset.router, dependencies=auth_required)
     app.include_router(hub.router, dependencies=auth_required)
-    app.include_router(github.router, dependencies=auth_required)
-    app.include_router(recipes.router, dependencies=auth_required)
+    app.include_router(data_sources.recipes_router, dependencies=auth_required)
     app.include_router(collections.router, dependencies=auth_required)
     app.include_router(generate.router, dependencies=auth_required)
     app.include_router(quality_rules.router, dependencies=auth_required)
@@ -71,8 +69,7 @@ def test_protected_routes_reject_anonymous(test_db):
     assert client.get("/models").status_code == 401
     assert client.get("/hub/datasets").status_code == 401
     assert client.get("/hub/datasets/kevin/qa/rows").status_code == 401
-    assert client.get("/github/repos").status_code == 401
-    assert client.get("/github/recipes").status_code == 401
+    assert client.get("/recipes").status_code == 401
     assert client.get("/collections").status_code == 401
     assert client.post("/collections/c1/search", json={"query": "q"}).status_code == 401
     assert client.get("/resumes").status_code == 401
@@ -114,7 +111,7 @@ def test_protected_routes_allow_authenticated(test_db):
 # keys: they now run on the caller's own credentials, so any signed-in user may
 # call them (their data is scoped by owner — see test_tenant_isolation).
 _FORMERLY_ADMIN_ROUTES = [
-    ("post", "/jobs/github-personal/run", {}),
+    ("post", "/jobs/resume-qa/run", {}),
     ("post", "/jobs/runs/run-1/publish", {}),
     ("post", "/models/test", {"ref": "openai:m"}),
     ("post", "/q_a/my_dataset/score"),

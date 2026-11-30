@@ -54,7 +54,6 @@
     "datasets": "Jeux de données",
     "collections": "Collections",
     "drafts": "Brouillons",
-    "github": "GitHub",
     "resume": "CV",
     "generate": "Générer",
     "qualityControl": "Contrôle qualité",
@@ -361,10 +360,10 @@
       "closeMenu": "Fermer le menu"
     },
     "hero": {
-      "badge": "Pipeline fichier / GitHub → LLM → jeu de données, open source",
+      "badge": "Pipeline fichier / open data → LLM → jeu de données, open source",
       "title": "Des jeux de données Q/R propres,",
       "titleMuted": "directement depuis vos fichiers et dépôts.",
-      "lead": "Exploitez des fichiers et des dépôts GitHub, générez avec un LLM des paires question-réponse ancrées dans leur contexte, repérez les doublons et exportez en JSONL ou CSV — le tout depuis une seule interface.",
+      "lead": "Exploitez des fichiers, des pages web et des données ouvertes, générez avec un LLM des paires question-réponse ancrées dans leur contexte, repérez les doublons et exportez en JSONL ou CSV — le tout depuis une seule interface.",
       "generate": "Générer un jeu de données",
       "viewDashboard": "Voir le tableau de bord",
       "languages": "langues — FR · EN · ES · DE",
@@ -380,7 +379,7 @@
       "items": {
         "ingestion": {
           "title": "Ingestion multi-sources",
-          "description": "Import de fichiers (PDF/image, lus par votre LLM) ou documentation publique d'un compte GitHub."
+          "description": "Import de fichiers (PDF/image, lus par votre LLM), une page web ou une source de données ouvertes."
         },
         "generation": {
           "title": "Génération de Q/R par LLM",
@@ -410,7 +409,7 @@
       "steps": {
         "ingestion": {
           "title": "Ingestion",
-          "description": "Lire un fichier ou récupérer des docs GitHub."
+          "description": "Lire un fichier, une page web ou une source de données ouvertes."
         },
         "cleaning": {
           "title": "Nettoyage",
@@ -533,7 +532,7 @@
       "draftReady": "Brouillon prêt : relisez les paires avant leur envoi vers Hugging Face.",
       "reviewDraft": "Relire le brouillon",
       "generatedDataset": "Jeu de données généré",
-      "footnote": "Les jeux de données issus de votre compte GitHub (paires Q/R, corpus de connaissances) sont générés sur la <github>page GitHub</github> ; les doublons au sein d'un jeu de données sont analysés et nettoyés dans <quality>Contrôle qualité</quality>."
+      "footnote": "Les doublons au sein d'un jeu de données sont analysés et nettoyés dans <quality>Contrôle qualité</quality>."
     },
     "form": {
       "draftReady": "Brouillon prêt : relisez-le avant son envoi vers Hugging Face",
@@ -661,7 +660,7 @@
         "size": "Les plus volumineux"
       },
       "emptyTitle": "Aucun jeu de données dans {namespace} pour l'instant",
-      "emptyDescription": "Générez-en un à partir d'un fichier, d'une page web ou de GitHub, relisez-le dans les Brouillons, puis publiez-le sur Hugging Face : il apparaîtra ici.",
+      "emptyDescription": "Générez-en un à partir d'un fichier ou d'une page web, relisez-le dans les Brouillons, puis publiez-le sur Hugging Face : il apparaîtra ici.",
       "drafts": "Brouillons",
       "noMatch": "Aucun jeu de données ne correspond à ces filtres.",
       "downloadsTitle": "Téléchargements, 30 derniers jours",
@@ -865,7 +864,7 @@
     "subtitle": "Paires Q/R générées en attente de relecture. Relisez un brouillon, puis publiez-le sur Hugging Face : les jeux de données publiés sont listés dans <datasets>Jeux de données</datasets>.",
     "toReview": {
       "title": "À relire",
-      "empty": "Rien en attente. Générez à partir d'un fichier ou d'une page web, ou lancez une recette GitHub.",
+      "empty": "Rien en attente. Générez à partir d'un fichier ou d'une page web, ou lancez une recette.",
       "new": "{count} nouvelle(s)",
       "review": "Relire"
     },
@@ -921,187 +920,9 @@
       }
     }
   },
-  "github": {
-    "subtitle": "Vos données GitHub publiques et les jeux de données qui en sont tirés : à partir de tout votre compte, ou d'une recette qui choisit des dépôts, des README et des fichiers de documentation. Une génération de Q/R s'arrête à un brouillon que vous relisez avant sa publication sur Hugging Face.",
-    "readingAccount": "Lecture de votre compte GitHub…",
-    "fromRecipe": "À partir d'une recette",
-    "startRecipe": {
-      "title": "Créer une recette",
-      "description": "Une recette choisit les dépôts, les README et les fichiers de documentation à partir desquels un jeu de données est généré, et nomme le jeu de données Hugging Face dans lequel elle publie."
-    },
-    "listingRepos": "Chargement de la liste de vos dépôts…",
-    "account": {
-      "publicRepos": "{count, plural, one {{formatted} dépôt public} other {{formatted} dépôts publics}}",
-      "followers": "{count, plural, one {{formatted} abonné} other {{formatted} abonnés}}",
-      "requestsLeft": "Requêtes GitHub restantes",
-      "resetsNow": "réinitialisation imminente",
-      "resetsIn": "réinitialisation dans {minutes} min",
-      "addToken": "<link>Ajoutez un jeton GitHub</link> pour passer à 5 000 par heure."
-    },
-    "problem": {
-      "connectTitle": "Connectez votre compte GitHub",
-      "rateLimitTitle": "Limite de requêtes GitHub atteinte",
-      "readFailedTitle": "Impossible de lire GitHub",
-      "connectDescription": "Enregistrez votre nom d'utilisateur GitHub dans les Paramètres : cette page lit ses dépôts publics, ses README et sa documentation.",
-      "openSettings": "Ouvrir les Paramètres"
-    },
-    "jobs": {
-      "title": "À partir de tout votre compte",
-      "description": "Construits à partir de tous les dépôts publics de votre compte, et publiés dans les dépôts de jeux de données enregistrés dans les Paramètres.",
-      "loadFailed": "Impossible de charger les tâches",
-      "loading": "Chargement des tâches…"
-    },
-    "recipe": {
-      "created": "Recette « {name} » créée",
-      "name": "Nom de la recette",
-      "namePlaceholder": "Q/R du portfolio",
-      "dataset": "Jeu de données Hugging Face",
-      "datasetHint": "Créé en privé à la première publication.",
-      "create": "Créer la recette",
-      "newTitle": "Nouvelle recette",
-      "label": "Recette",
-      "new": "Nouvelle",
-      "publishesTo": "Publie dans",
-      "model": "Modèle",
-      "profileFacts": "Informations de profil (qui vous êtes, votre stack, vos projets)",
-      "reposSelected": "{count, plural, one {# dépôt sélectionné} other {# dépôts sélectionnés}}",
-      "saving": "Enregistrement…",
-      "unsaved": "Modifications non enregistrées",
-      "saved": "Enregistré",
-      "generate": "Générer un brouillon",
-      "nothingSelected": "Sélectionnez d'abord un dépôt ou les informations de profil",
-      "generationQueued": "Génération mise en file d'attente : elle s'exécute sur le serveur.",
-      "confirmDelete": "Supprimer la recette « {name} » ? Son jeu de données Hugging Face est conservé."
-    },
-    "run": {
-      "queued": "En file d'attente — en attente d'un worker.",
-      "generating": "Génération… {done}/{total} dépôts",
-      "generatingLabel": "Génération… {done}/{total} dépôts · {label}",
-      "reading": "Lecture de GitHub…",
-      "cancelling": "Annulation…",
-      "publishing": "Publication sur Hugging Face…",
-      "published": "Publié le {date} · <link>Ouvrir le jeu de données</link>",
-      "publishedUndated": "Publié · <link>Ouvrir le jeu de données</link>",
-      "new": "<b>{count}</b> nouvelles",
-      "kept": "<b>{count}</b> conservées",
-      "heldOut": "<b>{count}</b> mises de côté",
-      "removed": "<b>{count}</b> supprimées",
-      "draftReady": "Brouillon prêt : relisez-le avant qu'il ne parte sur Hugging Face.",
-      "reviewDraft": "Relire le brouillon",
-      "cancelled": "La dernière génération a été annulée.",
-      "interrupted": "La dernière génération a été interrompue (son worker s'est arrêté). Relancez la génération.",
-      "failed": "La dernière génération a échoué : {error}",
-      "unknownError": "erreur inconnue"
-    },
-    "schedule": {
-      "publishLabel": "Publier immédiatement ce qui passe les contrôles, et garder les paires douteuses à relire",
-      "description": "À {time} UTC, à partir de la recette telle qu'elle est à ce moment-là. Une exécution qui ne trouve aucun changement sur GitHub n'appelle pas le modèle et ne publie rien. Une seule recette s'exécute à la fois : une autre prévue au même moment démarre une fois la première terminée.",
-      "nextRun": "Prochaine exécution : {date}."
-    },
-    "repos": {
-      "searchPlaceholder": "Rechercher dans les dépôts, descriptions, sujets",
-      "language": "Langage",
-      "allLanguages": "Tous les langages",
-      "selectedOnly": "Sélectionnés uniquement",
-      "showHidden": "Afficher les forks et les dépôts archivés ({count})",
-      "shownOf": "{shown} sur {total}",
-      "noMatch": "Aucun dépôt ne correspond.",
-      "useInRecipe": "Utiliser {repo} dans la recette",
-      "fork": "fork",
-      "archived": "archivé",
-      "selection": {
-        "defaultDocs": "docs par défaut",
-        "noDocs": "sans docs",
-        "docs": "{count, plural, one {# doc} other {# docs}}",
-        "withReadme": "README · {docs}"
-      }
-    },
-    "panel": {
-      "openOnGitHub": "Ouvrir sur GitHub",
-      "useRepo": "Utiliser ce dépôt",
-      "readmeAndMetadata": "README et métadonnées",
-      "notEligible": "Les forks et les dépôts archivés sont exclus.",
-      "sections": "Sections du dépôt",
-      "tabs": {
-        "overview": "Ce que voit le modèle",
-        "readme": "README",
-        "docs": "Docs",
-        "docsCount": "Docs ({count})"
-      },
-      "reading": "Lecture de {repo} sur GitHub…",
-      "modelInput": "L'appel de présentation reçoit exactement ce texte ({count} caractères) ; son empreinte détermine si la prochaine exécution le régénère.",
-      "readmeCut": "Coupé à {count} caractères : le modèle n'en lit pas davantage.",
-      "noReadme": "Aucun README."
-    },
-    "docs": {
-      "reading": "Lecture de {path}…",
-      "truncated": "Le modèle lit les {count} premiers caractères.",
-      "whole": "Le modèle le lit en entier.",
-      "none": "Ce dépôt n'a aucun fichier Markdown ou texte sous docs/.",
-      "modeLegend": "Fichiers de documentation à utiliser",
-      "modes": {
-        "default": "Sélection par défaut",
-        "custom": "Choisir les fichiers"
-      },
-      "limits": "La sélection par défaut correspond aux {files} premiers fichiers lisibles. Les fichiers de plus de {size} sont ignorés ; chacun est coupé à {chars} caractères.",
-      "use": "Utiliser {path}",
-      "tooLarge": "trop volumineux"
-    }
-  },
   "jobs": {
-    "serverDefault": "Valeur par défaut du serveur",
-    "model": "Modèle",
-    "configured": "Configuré",
-    "notConfigured": "Non configuré",
-    "missing": "Non configuré — ajoutez {missing} dans les <link>Paramètres</link>.",
-    "start": {
-      "draft": "Générer un brouillon",
-      "dryRun": "Lancer (à blanc)",
-      "publish": "Lancer et publier"
-    },
-    "running": "En cours…",
-    "reviewFirst": "Rien n'est publié tant que vous n'avez pas relu le brouillon.",
-    "errors": "{count, plural, one {# erreur non bloquante} other {# erreurs non bloquantes}} — ces sources seront retentées à la prochaine exécution",
-    "grounding": "ancrage {percent} %",
-    "draft": {
-      "published": "Publié sur Hugging Face",
-      "title": "Relire le brouillon",
-      "summary": "{kept, plural, one {# paire reprise} other {# paires reprises}} sans changement, {added, plural, one {# nouvelle} other {# nouvelles}}. Décochez ce que vous ne voulez pas publier.",
-      "summaryHeld": "{kept, plural, one {# paire reprise} other {# paires reprises}} sans changement, {added, plural, one {# nouvelle} other {# nouvelles}}, {held, plural, one {# mise} other {# mises}} de côté (réponse éloignée de sa source — décochée par défaut). Décochez ce que vous ne voulez pas publier.",
-      "unchanged": "Rien n'a changé depuis la version publiée — aucune nouvelle paire.",
-      "newPairs": "Nouvelles paires",
-      "selected": "{selected}/{total} sélectionnées",
-      "toReview": "À relire",
-      "included": "{included}/{total} incluses",
-      "publishing": "Publication…",
-      "publish": "Publier {count, plural, one {# paire} other {# paires}} sur Hugging Face",
-      "target": "→ {repo} (privé)"
-    },
-    "run": {
-      "stopping": "Arrêt…",
-      "queued": "En file d'attente — un worker va la prendre en charge.",
-      "publishing": "Publication sur Hugging Face…",
-      "generating": "Génération… {done}/{total} dépôts",
-      "fetching": "Récupération de vos dépôts GitHub…",
-      "background": "L'exécution se déroule sur le serveur — vous pouvez quitter cette page et y revenir.",
-      "cancelled": "La dernière exécution a été annulée.",
-      "interrupted": "La dernière exécution a été interrompue (son worker s'est arrêté). Relancez-la.",
-      "failed": "La dernière exécution a échoué : {error}",
-      "publishedAt": "Publié le {date}.",
-      "published": "Publié.",
-      "dryRun": "Exécution à blanc terminée — rien n'a été publié.",
-      "viewOnHub": "Voir sur Hugging Face"
-    },
     "schedule": {
-      "stale": "La planification s'exécute avec d'autres options que celles-ci.",
-      "staleModel": "La planification s'exécute avec d'autres options ou un autre modèle que ceux-ci.",
-      "replace": "Planifier ceux-ci à la place",
       "publishDraft": "Publier aussitôt ce qui passe les contrôles, et garder les paires douteuses à relire",
-      "publishBuilt": "Publier ce qu'elle produit",
-      "hint": "À {time} UTC, avec les options enregistrées avec la planification.",
-      "hintModel": "À {time} UTC, avec les options et le modèle enregistrés avec la planification.",
-      "noChange": "Une exécution qui ne constate aucun changement n'appelle pas le modèle.",
-      "nextRun": "Prochaine exécution : {date}.",
       "regenerate": "Régénérer",
       "every": {
         "off": "Seulement quand je la lance",
@@ -1184,7 +1005,6 @@
     "title": "Relecture : {name}",
     "fallbackName": "Brouillon",
     "back": {
-      "github": "GitHub",
       "resume": "CV",
       "drafts": "Brouillons"
     },
@@ -1192,8 +1012,8 @@
     "generatedWith": "généré avec {model}",
     "waiting": {
       "queued": "En file d'attente — en attente d'un worker.",
-      "generating": "Génération… {done}/{total} dépôts",
-      "reading": "Lecture de GitHub…",
+      "generating": "Génération… {done}/{total}",
+      "reading": "Lecture des sources…",
       "ready": "Le brouillon s'affichera ici dès qu'il sera prêt."
     },
     "publishing": "Publication…",
@@ -1697,7 +1517,7 @@
     "keys": {
       "title": "Vos clés",
       "description": "Chaque appel à un modèle et chaque envoi vers Hugging Face s'exécute avec <strong>vos propres</strong> clés. Elles sont stockées chiffrées, envoyées uniquement à leur fournisseur, et personne — pas même les administrateurs — ne peut les relire.",
-      "managedByDeployment": "Vos clés sont gérées par le déploiement : ce compte agit avec les clés du serveur (ADMIN_HF_TOKEN ou HF_TOKEN, OPENAI_*, GITHUB_*). Il n'y a rien à enregistrer ici."
+      "managedByDeployment": "Vos clés sont gérées par le déploiement : ce compte agit avec les clés du serveur (ADMIN_HF_TOKEN ou HF_TOKEN, OPENAI_*). Il n'y a rien à enregistrer ici."
     },
     "models": {
       "title": "Modèles",
@@ -1713,10 +1533,6 @@
         "huggingFace": {
           "title": "Hugging Face",
           "description": "Là où vos tâches et vos exports de jeux de données sont publiés (toujours dans des dépôts privés)."
-        },
-        "github": {
-          "title": "GitHub",
-          "description": "Les dépôts publics sont lus pour construire vos jeux de données."
         }
       },
       "secrets": {
@@ -1727,10 +1543,6 @@
         "hf_token": {
           "label": "Jeton d'accès",
           "help": "Un jeton avec accès en écriture, depuis huggingface.co/settings/tokens."
-        },
-        "github_token": {
-          "label": "Jeton d'accès personnel (facultatif)",
-          "help": "Sans jeton, GitHub autorise 60 requêtes par heure — trop peu pour un export de code."
         }
       },
       "settings": {
@@ -1742,18 +1554,6 @@
           "label": "Espace de noms (facultatif)",
           "placeholder": "votre-utilisateur-ou-organisation",
           "help": "Par défaut, le compte auquel appartient le jeton."
-        },
-        "hf_qa_repo": {
-          "label": "Dépôt du jeu de données Q&R",
-          "help": "Là où publie la tâche de Q&R personnelles GitHub."
-        },
-        "hf_corpus_repo": {
-          "label": "Dépôt du jeu de données corpus",
-          "help": "Là où publie la tâche du corpus de connaissances."
-        },
-        "github_username": {
-          "label": "Nom d'utilisateur",
-          "help": "Le compte dont les tâches lisent les dépôts publics."
         }
       },
       "secretSaved": "{label} : valeur enregistrée",

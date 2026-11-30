@@ -109,11 +109,11 @@ def test_invalid_values_are_refused(value):
 
 
 def test_settings_merge_clear_and_are_per_user():
-    update_settings(ALICE, {"hf_namespace": "alice-ns", "github_username": "al"})
-    update_settings(ALICE, {"github_username": ""})
+    update_settings(ALICE, {"hf_namespace": "alice-ns", "openai_base_url": "x"})
+    update_settings(ALICE, {"openai_base_url": ""})
 
     assert get_settings(ALICE)["hf_namespace"] == "alice-ns"
-    assert get_settings(ALICE)["github_username"] == ""
+    assert get_settings(ALICE)["openai_base_url"] == ""
     assert get_settings(BOB)["hf_namespace"] == ""
     with pytest.raises(SecretError, match="Unknown"):
         update_settings(ALICE, {"database_url": "x"})

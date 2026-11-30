@@ -1,39 +1,7 @@
 {
-  "jobs": {
-    "github-personal": {
-      "title": "Q/R GitHub personnelles",
-      "description": "Des paires Q/R tirées de votre profil GitHub, des README de vos dépôts et de leurs dossiers docs/. Générez un brouillon, relisez-le, puis publiez-le dans votre jeu de données Hugging Face privé. Incrémental : seules les sources qui ont changé depuis la version publiée sont envoyées au modèle.",
-      "options": {
-        "max_repos": {
-          "title": "Nombre max. de dépôts",
-          "description": "Laissez vide pour traiter tous les dépôts publics ; mettez 1 ou 2 pour un essai peu coûteux (les plus étoilés)"
-        },
-        "full_refresh": {
-          "title": "Régénération complète",
-          "description": "Ignorer la version publiée et régénérer chaque source"
-        }
-      }
-    },
-    "knowledge-corpus": {
-      "title": "Corpus de connaissances",
-      "description": "Un corpus de recherche (profil, dépôts, extraits de code, docs) construit à partir de l'API GitHub — sans modèle — et publié dans un jeu de données Hugging Face privé.",
-      "options": {
-        "sources": {
-          "title": "Sources",
-          "description": "Les splits à construire"
-        },
-        "dry_run": {
-          "title": "À blanc",
-          "description": "Construire le corpus sans le publier"
-        }
-      }
-    }
-  },
+  "jobs": {},
   "missing": {
-    "your GitHub username": "votre nom d'utilisateur GitHub",
     "your Hugging Face token": "votre jeton Hugging Face",
-    "the Q&A dataset repo": "le dépôt du jeu de données Q/R",
-    "the corpus dataset repo": "le dépôt du jeu de données du corpus",
     "your API key (and endpoint)": "votre clé d'API (et son endpoint)"
   },
   "connectors": {
@@ -87,14 +55,10 @@
     "Empty rows skipped": "Lignes vides ignorées",
     "Dimensions": "Dimensions",
     "Commit": "Commit",
-    "Reindex": "Réindexation",
     "In the dataset": "Dans le jeu de données"
   },
   "metric_values": {
     "none": "aucun",
-    "asked": "demandée",
-    "failed": "échouée",
-    "nothing changed on GitHub": "rien n'a changé sur GitHub",
     "the resume hasn't changed": "le CV n'a pas changé",
     "nothing new to compare": "rien de nouveau à comparer",
     "off: no embedding model, the words are compared": "désactivés : aucun modèle d'embedding, les mots sont comparés",
@@ -116,17 +80,9 @@
     "Model reference '{ref}' has no model id": "La référence de modèle « {ref} » n'a pas d'identifiant de modèle",
     "The worker running this job stopped. Start it again.": "Le worker qui exécutait cette tâche s'est arrêté. Relancez-la.",
     "Unknown job '{job}'": "Tâche inconnue « {job} »",
-    "build profile: github sync populated nothing — the GitHub API was unreachable or rate-limited": "profil : la synchronisation GitHub n'a rien rempli — l'API GitHub était injoignable ou limitée",
-    "source \"{name}\" produced only {count} chunks (expected at least {minimum}); refusing to publish a truncated dataset": "la source « {name} » n'a produit que {count} extraits (au moins {minimum} attendus) ; publication d'un jeu de données tronqué refusée",
-    "Your GitHub username is required (set it in Settings)": "Votre nom d'utilisateur GitHub est requis (renseignez-le dans les Paramètres)",
-    "This recipe selects nothing: add a repo or the profile facts": "Cette recette ne sélectionne rien : ajoutez un dépôt ou les faits du profil",
-    "The Q&A dataset repo is required in Settings (e.g. 'kevindb/github-qa')": "Le dépôt du jeu de données Q/R est requis dans les Paramètres (par ex. « kevindb/github-qa »)",
-    "This run's recipe no longer exists: delete its schedule": "La recette de cette exécution n'existe plus : supprimez sa planification",
-    "The corpus dataset repo is required in Settings": "Le dépôt du jeu de données du corpus est requis dans les Paramètres",
     "The resume has nothing visible to generate from": "Le CV n'a rien de visible à partir de quoi générer",
     "Reactive Resume has no resume '{id}' any more": "Reactive Resume n'a plus de CV « {id} »",
     "The dataset repo is required (e.g. 'kevindb/resume-qa')": "Le dépôt du jeu de données est requis (par ex. « kevindb/resume-qa »)",
-    "This recipe names no dataset repo": "Cette recette ne nomme aucun dépôt de jeu de données",
     "LLM returned no usable pairs (empty or unparseable) after retry": "Le LLM n'a renvoyé aucune paire exploitable (vide ou illisible) après une nouvelle tentative",
     "Your Hugging Face token is required (add it in Settings)": "Votre jeton Hugging Face est requis (ajoutez-le dans les Paramètres)",
     "could not read the previous dataset from {repo}: {error} — run with full_refresh to regenerate from scratch": "impossible de lire le jeu de données précédent depuis {repo} : {error} — relancez avec une régénération complète pour repartir de zéro",
@@ -157,13 +113,10 @@
     "Deleting {name}": "La suppression de {name}",
     "Reading {what} failed": "Échec de la lecture : {what}",
     "the dataset list": "la liste des jeux de données",
-    "your GitHub profile": "votre profil GitHub",
-    "your GitHub repos": "vos dépôts GitHub",
     "the rows of {repo}": "les lignes de {repo}",
     "the statistics of {repo}": "les statistiques de {repo}",
     "the history of {repo}": "l'historique de {repo}",
     "The Hugging Face Hub didn't answer. Try again shortly.": "Le Hub Hugging Face n'a pas répondu. Réessayez dans un instant.",
-    "GitHub didn't answer. Try again shortly.": "GitHub n'a pas répondu. Réessayez dans un instant.",
     "Unknown run '{run}'": "Exécution inconnue « {run} »",
     "Unknown user": "Utilisateur inconnu",
     "Unknown identity": "Identité inconnue",

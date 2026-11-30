@@ -69,7 +69,7 @@ addition. The first 20 rows of each kind are listed.
 3. Otherwise every data file of the most common format forms the `train` split.
 
 The viewer reads JSONL, JSON, CSV, TSV and Parquet. A JSONL, CSV, TSV or
-Parquet file outside every split, such as the `review.jsonl` the GitHub job
+Parquet file outside every split, such as the `review.jsonl` a Q&A job
 holds out for review, is offered as an extra split.
 
 ## Limits

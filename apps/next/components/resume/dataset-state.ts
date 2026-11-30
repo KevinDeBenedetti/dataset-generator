@@ -2,7 +2,7 @@
 // from the saved settings, and what it sends back (PUT /resumes/{id}/dataset).
 // Relative imports only: vitest has no `@/` alias.
 import type { ResumeDatasetIn, ResumeDatasetOut, ResumeOut } from '../../api/types'
-import { defaultTargetRepo } from '../github/recipe-state'
+import { defaultTargetRepo } from '../../lib/hf-repo'
 import { type Every, timeOf } from '../jobs/schedule-state'
 
 export type { Every } from '../jobs/schedule-state'

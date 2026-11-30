@@ -18,13 +18,11 @@ from server.api import (
     data_sources,
     dataset,
     generate,
-    github,
     hub,
     jobs,
     models,
     q_a,
     prompts,
-    recipes,
     me,
     quality_rules,
     resumes,
@@ -285,8 +283,6 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.include_router(dataset.router, dependencies=auth_required)
     app.include_router(hub.router, dependencies=auth_required)
     app.include_router(collections.router, dependencies=auth_required)
-    app.include_router(github.router, dependencies=auth_required)
-    app.include_router(recipes.router, dependencies=auth_required)
     app.include_router(data_sources.sources_router, dependencies=auth_required)
     app.include_router(data_sources.recipes_router, dependencies=auth_required)
     app.include_router(data_sources.connectors_router, dependencies=auth_required)

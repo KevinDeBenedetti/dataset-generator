@@ -64,12 +64,12 @@ async def post_job_run(
 ) -> JobRunOut:
     """Queue a run (a worker executes it) — poll GET /jobs/runs/{id} for its state.
 
-    A draft job (github-personal) stops at a draft: review it, then
+    A draft job stops at a draft: review it, then
     POST .../publish.
     """
     spec = JOBS.get(job_id)
     if spec is not None and not spec.listed:
-        # Started from its own page (a recipe runs from POST /recipes/{id}/run).
+        # Started from its own page (a recipe, a resume, a collection).
         raise HTTPException(status_code=404, detail=f"Unknown job '{job_id}'")
     try:
         return JobRunOut(
