@@ -34,11 +34,13 @@ MAX_DEPTH = 10_000
 class OfficesForm(BaseModel):
     departement: str = Field(
         ...,
+        title="Département",
         pattern=r"^(?:\d{2}|2[AB]|97\d)$",
         description="A département code (29, 2A, 971)",
     )
     service: Optional[str] = Field(
         None,
+        title="Office type",
         pattern=r"^[a-z_]{2,60}$",
         description="Only this kind of office (mairie, prefecture, caf…)",
     )

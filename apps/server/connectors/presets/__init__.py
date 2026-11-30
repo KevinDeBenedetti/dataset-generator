@@ -16,6 +16,8 @@ from typing import Any, Callable, Dict, List, Optional, Type
 
 from pydantic import BaseModel
 
+from server.core.i18n import DEFAULT_LOCALE, tr
+
 
 @dataclass(frozen=True)
 class Preset:
@@ -57,11 +59,13 @@ class Preset:
             out["auth"] = {"type": "header", "name": self.key_header}
         return out
 
-    def describe(self) -> Dict[str, Any]:
+    def describe(self, locale: str = DEFAULT_LOCALE) -> Dict[str, Any]:
+        """The preset as the picker shows it, in ``locale`` (#343)."""
+        key = f"connectors.presets.{self.id}"
         return {
             "id": self.id,
-            "title": self.title,
-            "description": self.description,
+            "title": tr(locale, f"{key}.title", self.title),
+            "description": tr(locale, f"{key}.description", self.description),
             "producer": self.producer,
             "licence": self.licence,
             "docs_url": self.docs_url,
@@ -69,9 +73,21 @@ class Preset:
             "max_records": self.max_records,
             "needs_key": self.key_header is not None,
             "key_url": self.key_url,
-            "form_schema": self.form.model_json_schema(),
+            "form_schema": self._form_schema(locale, key),
             "steps": self.steps,
         }
+
+    def _form_schema(self, locale: str, key: str) -> Dict[str, Any]:
+        """The form's JSON Schema, each field's title and description in
+        ``locale``."""
+        schema = self.form.model_json_schema()
+        for name, field_ in (schema.get("properties") or {}).items():
+            for part in ("title", "description"):
+                if part in field_:
+                    field_[part] = tr(
+                        locale, f"{key}.fields.{name}.{part}", field_[part]
+                    )
+        return schema
 
 
 def _all() -> Dict[str, Preset]:

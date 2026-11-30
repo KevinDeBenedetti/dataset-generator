@@ -42,17 +42,21 @@ PERSONAL = [
     "uniteLegale.codePaysNaissanceUniteLegale",
     "uniteLegale.libelleNationaliteUniteLegale",
 ]
-STEPS = [{"op": "mask", "column": c, "method": "drop"} for c in PERSONAL]
+# A field the API leaves out of its answers is skipped, not an error (#341).
+STEPS = [
+    {"op": "mask", "column": c, "method": "drop", "missing_ok": True} for c in PERSONAL
+]
 
 
 class EstablishmentsForm(BaseModel):
     q: str = Field(
         ...,
+        title="Query",
         min_length=3,
         max_length=1000,
         description="An INSEE multicriteria query, e.g. codeCommuneEtablissement:29019",
     )
-    max_records: int = Field(10_000, ge=1, le=1_000_000)
+    max_records: int = Field(10_000, title="Most records", ge=1, le=1_000_000)
 
 
 def _establishments(form: EstablishmentsForm) -> dict:

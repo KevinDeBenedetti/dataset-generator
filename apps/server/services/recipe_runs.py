@@ -166,6 +166,9 @@ def _build(
             "rows": applied.rows,
             "schema": [{"name": n, "type": t} for n, t in applied.schema],
             "step_rows": applied.step_rows,
+            "step_warnings": [
+                f"Step {w['step'] + 1}: {w['message']}" for w in applied.warnings
+            ],
             "profile": result_profile,
             "quality_report": report,
             "data_path": "data.parquet",
@@ -277,6 +280,7 @@ async def run_recipe(
         )
     await asyncio.to_thread(_record_fetch, owner_id, source["id"], fingerprint)
     progress(3, 3, "Done")
+    step_warnings = meta.pop("step_warnings", [])
     kind = "qa" if facts_options is not None else "table"
     if llm_draft is not None:
         kind = "qa_llm"
@@ -299,8 +303,8 @@ async def run_recipe(
         "fingerprint": fingerprint,
         "provenance": fetched.provenance.to_dict(),
         "format": fetched.format,
-        "warnings": list(fetched.warnings),
         **meta,
+        "warnings": [*fetched.warnings, *step_warnings],
     }
 
 
@@ -464,6 +468,7 @@ def _preview_in(
             "rows": applied.rows,
             "schema": [{"name": n, "type": t} for n, t in applied.schema],
             "step_rows": applied.step_rows,
+            "warnings": applied.warnings,
             "source_schema": [
                 {"name": n, "type": t} for n, t in table_schema(s, TABLE)
             ],

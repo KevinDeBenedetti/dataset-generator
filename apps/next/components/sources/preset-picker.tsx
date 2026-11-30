@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { listRestPresets, restPresetConfig, type PresetField, type RestPreset } from '@/api/sdk'
 
@@ -24,7 +24,9 @@ function fieldKind(field: PresetField): { type: string; options: string[] } {
 // the REST form below receives its config, name and licence.
 export function PresetPicker({ onPick }: { onPick: (picked: PickedPreset) => void }) {
   const t = useTranslations('sources.rest')
-  const { data } = useQuery({ queryKey: ['rest-presets'], queryFn: listRestPresets })
+  // The presets answer in the request's language (#343): one cache per locale.
+  const locale = useLocale()
+  const { data } = useQuery({ queryKey: ['rest-presets', locale], queryFn: listRestPresets })
   const [presetId, setPresetId] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)

@@ -14,6 +14,7 @@ the dump's dialect and written back as DuckDB SQL; nothing here ever touches
 the app's database.
 """
 
+import codecs
 import gzip
 import re
 import shutil
@@ -21,7 +22,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Literal, Optional, Tuple
+from typing import Any, Dict, Iterable, Iterator, List, Literal, Optional, Tuple, Union
 
 from pydantic import BaseModel, Field
 
@@ -66,9 +67,14 @@ def is_dump(filename: str) -> bool:
 
 # ─── Reading the dump ────────────────────────────────────────────────────────
 
+# Characters read at once. A dump is read in two passes, checked then loaded,
+# and neither keeps more of it than the statement at hand and one chunk.
+CHUNK = 1 << 20
 
-def read_text(path: Path, max_bytes: int) -> str:
-    """The dump's text (gunzipped), at most ``max_bytes`` once decompressed."""
+
+def chunks(path: Path, max_bytes: int) -> Iterator[str]:
+    """The dump's text (gunzipped) chunk by chunk; a ConnectorError once it
+    passes ``max_bytes`` decompressed."""
     with path.open("rb") as raw:
         magic = raw.read(5)
     if magic.startswith(b"PGDMP"):
@@ -77,13 +83,27 @@ def read_text(path: Path, max_bytes: int) -> str:
             "SQL instead (pg_dump -Fp, or pg_restore -f dump.sql)"
         )
     opener = gzip.open if magic[:2] == b"\x1f\x8b" else open
+    decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
+    total = 0
     with opener(path, "rb") as f:
-        data = f.read(max_bytes + 1)
-    if len(data) > max_bytes:
-        raise ConnectorError(
-            f"The dump is larger than {max_bytes // 1024**2} MB once decompressed"
-        )
-    return data.decode("utf-8", errors="replace")
+        while data := f.read(CHUNK):
+            total += len(data)
+            if total > max_bytes:
+                raise ConnectorError(
+                    f"The dump is larger than {max_bytes // 1024**2} MB once decompressed"
+                )
+            yield decoder.decode(data)
+    yield decoder.decode(b"", final=True)
+
+
+def head(path: Path, max_bytes: int, size: int = 200_000) -> str:
+    """The first ``size`` characters of the dump, to tell its dialect."""
+    text = ""
+    for chunk in chunks(path, max_bytes):
+        text += chunk
+        if len(text) >= size:
+            break
+    return text[:size]
 
 
 def detect_dialect(text: str) -> Dialect:
@@ -141,71 +161,152 @@ _COPY_STDIN = re.compile(
 class Copy:
     table: str
     columns: List[str]
-    rows: List[List[Optional[str]]] = field(default_factory=list)
+    # Values a row holds: its columns, else the table's (set by ``steps``).
+    width: int = 0
+    # Read from the dump as they are taken: take them before the next statement.
+    rows: Iterator[List[Optional[str]]] = field(default_factory=lambda: iter(()))
+
+
+class _Scanner:
+    """The dump's text as a window over its chunks: ``buf`` holds what is
+    still needed from ``start`` on, ``pos`` is how far it has been read."""
+
+    def __init__(self, source: Union[str, Iterable[str]], deadline: Optional[float]):
+        self.parts = iter([source] if isinstance(source, str) else source)
+        self.buf = ""
+        self.pos = 0
+        self.start = 0
+        self.eof = False
+        self.deadline = deadline
+
+    def more(self) -> bool:
+        """Read on — at least as much again as the window holds, so a token
+        searched again from its start after each read stays linear — or
+        False at the end of the dump."""
+        if self.eof:
+            return False
+        if self.start > CHUNK:
+            self.buf = self.buf[self.start :]
+            self.pos -= self.start
+            self.start = 0
+        added: List[str] = []
+        size = 0
+        want = max(len(self.buf), 1)
+        for part in self.parts:
+            added.append(part)
+            size += len(part)
+            if size >= want:
+                break
+        else:
+            self.eof = True
+        self.buf += "".join(added)
+        return size > 0 or not self.eof
+
+    def tick(self) -> None:
+        if self.deadline is not None and time.monotonic() > self.deadline:
+            raise ConnectorError("The dump took too long to read")
+
+    def statements(
+        self, token: "re.Pattern[str]"
+    ) -> Iterator[Tuple[str, Optional[Copy]]]:
+        # Nothing but blanks and comments since the statement began.
+        fresh = True
+        while True:
+            self.tick()
+            buf = self.buf
+            if fresh:
+                at = _skip_space(buf, self.pos)
+                if at == len(buf) and self.more():
+                    continue
+                if buf.startswith("\\", at):
+                    eol = buf.find("\n", at)
+                    if eol < 0 and self.more():
+                        continue
+                    eol = len(buf) if eol < 0 else eol
+                    line = buf[at:eol]
+                    if not _PSQL_SKIPPED.match(line):
+                        raise ConnectorError(
+                            f"The dump runs a psql command ({line[:40]}): refused"
+                        )
+                    self.pos = self.start = min(eol + 1, len(buf))
+                    continue
+            match = token.search(buf, self.pos)
+            # A token that reaches the window's end may go on in the next chunk.
+            if (match is None or match.end() == len(buf)) and self.more():
+                continue
+            if match is None:
+                break
+            piece = match.group(0)
+            blank_gap = not buf[self.pos : match.start()].strip()
+            if piece == ";":
+                stmt = _strip_comments(buf[self.start : match.start()], token).strip()
+                self.pos = self.start = match.end()
+                fresh = True
+                if not stmt:
+                    continue
+                copy = _COPY_STDIN.match(stmt)
+                if copy:
+                    rows = self.copy_rows()
+                    yield (
+                        stmt,
+                        Copy(
+                            table=_unquote(copy.group("table")),
+                            columns=[
+                                _unquote(c.strip())
+                                for c in (copy.group("cols") or "").split(",")
+                                if c.strip()
+                            ],
+                            rows=rows,
+                        ),
+                    )
+                    # Rows the caller left are read past, not kept.
+                    for _ in rows:
+                        pass
+                else:
+                    yield stmt, None
+            else:
+                fresh = fresh and blank_gap and piece.startswith(("--", "/*"))
+                self.pos = match.end()
+        tail = _strip_comments(self.buf[self.start :], token).strip()
+        if tail:
+            yield tail, None
+
+    def copy_rows(self) -> Iterator[List[Optional[str]]]:
+        """The rows of the COPY block after ``pos``, up to its ``\\.`` line."""
+        while (newline := self.buf.find("\n", self.pos)) < 0:
+            if not self.more():
+                raise ConnectorError("A COPY block of the dump has no data")
+        self.pos = self.start = newline + 1
+        while True:
+            newline = self.buf.find("\n", self.pos)
+            if newline < 0:
+                if self.more():
+                    continue
+                line = self.buf[self.pos :]
+                self.pos = self.start = len(self.buf)
+                if line.startswith("\\."):
+                    return
+                raise ConnectorError(
+                    "A COPY block of the dump never ends (no \\. line)"
+                )
+            line = self.buf[self.pos : newline]
+            self.pos = self.start = newline + 1
+            if line.startswith("\\."):
+                return
+            if line != "":
+                self.tick()
+                yield [_copy_field(v) for v in line.split("\t")]
 
 
 def statements(
-    text: str, dialect: Dialect, deadline: Optional[float] = None
+    source: Union[str, Iterable[str]],
+    dialect: Dialect,
+    deadline: Optional[float] = None,
 ) -> Iterator[Tuple[str, Optional[Copy]]]:
-    """The dump's statements, comments dropped; a ``COPY … FROM stdin`` comes
-    with its data rows. A psql meta-command other than pg_dump's own is
-    refused here."""
-    token = _token_re(dialect)
-    pos = 0
-    start = 0
-    n = len(text)
-    # Nothing but blanks and comments since the statement began.
-    fresh = True
-    while pos < n:
-        if deadline is not None and time.monotonic() > deadline:
-            raise ConnectorError("The dump took too long to read")
-        if fresh:
-            at = _skip_space(text, pos)
-            if text.startswith("\\", at):
-                eol = text.find("\n", at)
-                eol = n if eol < 0 else eol
-                line = text[at:eol]
-                if not _PSQL_SKIPPED.match(line):
-                    raise ConnectorError(
-                        f"The dump runs a psql command ({line[:40]}): refused"
-                    )
-                pos = start = min(eol + 1, n)
-                continue
-        match = token.search(text, pos)
-        if match is None:
-            break
-        piece = match.group(0)
-        blank_gap = not text[pos : match.start()].strip()
-        if piece == ";":
-            stmt = _strip_comments(text[start : match.start()], token).strip()
-            pos = start = match.end()
-            fresh = True
-            if not stmt:
-                continue
-            copy = _COPY_STDIN.match(stmt)
-            if copy:
-                data, pos = _copy_data(text, pos)
-                start = pos
-                yield (
-                    stmt,
-                    Copy(
-                        table=_unquote(copy.group("table")),
-                        columns=[
-                            _unquote(c.strip())
-                            for c in (copy.group("cols") or "").split(",")
-                            if c.strip()
-                        ],
-                        rows=data,
-                    ),
-                )
-            else:
-                yield stmt, None
-        else:
-            fresh = fresh and blank_gap and piece.startswith(("--", "/*"))
-            pos = match.end()
-    tail = _strip_comments(text[start:], token).strip()
-    if tail:
-        yield tail, None
+    """The dump's statements — ``source`` is its text or its chunks — comments
+    dropped; a ``COPY … FROM stdin`` comes with its data rows, read as they
+    are taken. A psql meta-command other than pg_dump's own is refused here."""
+    return _Scanner(source, deadline).statements(_token_re(dialect))
 
 
 def _skip_space(text: str, pos: int) -> int:
@@ -253,25 +354,6 @@ def _copy_field(value: str) -> Optional[str]:
     if "\\" not in value:
         return value
     return re.sub(r"\\(.)", lambda m: _COPY_ESCAPES.get(m.group(1), m.group(1)), value)
-
-
-def _copy_data(text: str, pos: int) -> Tuple[List[List[Optional[str]]], int]:
-    """The rows of the COPY block after ``pos``, up to its ``\\.`` line."""
-    newline = text.find("\n", pos)
-    if newline < 0:
-        raise ConnectorError("A COPY block of the dump has no data")
-    begin = newline + 1
-    end = text.find("\n\\.", begin - 1)
-    if end < 0:
-        raise ConnectorError("A COPY block of the dump never ends (no \\. line)")
-    block = text[begin:end] if end >= begin else ""
-    rows = [
-        [_copy_field(v) for v in line.split("\t")]
-        for line in block.split("\n")
-        if line != ""
-    ]
-    after = text.find("\n", end + 1)
-    return rows, (after + 1 if after >= 0 else len(text))
 
 
 # ─── Which statements run ────────────────────────────────────────────────────
@@ -351,21 +433,32 @@ def _bare_columns(schema: Any) -> None:
             kind.set("expressions", [])
 
 
-def plan(
-    text: str, dialect: Dialect, deadline: Optional[float] = None
-) -> List[Tuple[str, Any]]:
-    """The dump's loading steps — ``("sql", duckdb_sql)`` or ``("copy", Copy)``
-    — or a ConnectorError naming the first statement refused. Nothing runs."""
+def steps(
+    source: Union[str, Iterable[str]],
+    dialect: Dialect,
+    deadline: Optional[float] = None,
+) -> Iterator[Tuple[str, Any]]:
+    """The dump's loading steps as they are read — ``("sql", duckdb_sql)`` or
+    ``("copy", Copy)`` — or a ConnectorError naming the first statement
+    refused. Nothing runs here: ``check`` reads them all before ``load``
+    runs any."""
     import sqlglot
     from sqlglot import exp
     from sqlglot.errors import SqlglotError
 
-    steps: List[Tuple[str, Any]] = []
-    for count, (stmt, copy) in enumerate(statements(text, dialect, deadline)):
+    # The columns of each table the dump creates, by its name in lower case.
+    widths: Dict[str, int] = {}
+    for count, (stmt, copy) in enumerate(statements(source, dialect, deadline)):
         if count >= MAX_STATEMENTS:
             raise ConnectorError(f"The dump has more than {MAX_STATEMENTS} statements")
         if copy is not None:
-            steps.append(("copy", copy))
+            created = widths.get(copy.table.lower())
+            if created is None:
+                raise ConnectorError(
+                    f"COPY into '{copy.table}', a table the dump never creates"
+                )
+            copy.width = len(copy.columns) or created
+            yield "copy", copy
             continue
         if _SKIPPED.match(stmt):
             continue
@@ -388,6 +481,7 @@ def plan(
             ):
                 raise ConnectorError(_refusal(stmt))
             _bare_columns(tree.this)
+            widths[tree.this.this.name.lower()] = len(tree.this.expressions)
         else:
             values = tree.args.get("expression")
             if not isinstance(tree, exp.Insert) or not isinstance(values, exp.Values):
@@ -403,31 +497,52 @@ def plan(
         for table in tree.find_all(exp.Table):
             table.set("db", None)
             table.set("catalog", None)
-        steps.append(("sql", tree.sql(dialect="duckdb")))
-    if not any(
-        kind == "sql" and sql.upper().startswith("CREATE") for kind, sql in steps
-    ):
+        yield "sql", tree.sql(dialect="duckdb")
+    if not widths:
         raise ConnectorError("The dump creates no table")
-    return steps
+
+
+def check(
+    source: Union[str, Iterable[str]],
+    dialect: Dialect,
+    deadline: Optional[float] = None,
+) -> Dict[str, int]:
+    """Read the whole dump without running it: how many statements and COPY
+    blocks would run, or the ConnectorError of the first one refused."""
+    counts = {"sql": 0, "copy": 0}
+    for kind, step in steps(source, dialect, deadline):
+        counts[kind] += 1
+        if kind == "copy":
+            for row in step.rows:
+                _check_row(step, row)
+    return counts
+
+
+def _check_row(copy: Copy, row: List[Optional[str]]) -> None:
+    if len(row) != copy.width:
+        raise ConnectorError(
+            f"A COPY row of '{copy.table}' does not have {copy.width} values"
+        )
 
 
 # ─── Loading ─────────────────────────────────────────────────────────────────
 
 
 def load(
-    session: Any, steps: List[Tuple[str, Any]], deadline: float
+    session: Any, todo: Iterable[Tuple[str, Any]], deadline: float
 ) -> List[SqlDumpTable]:
-    """Run ``steps`` in the engine session; the tables made, with their rows."""
+    """Run the steps of ``todo`` in the engine session, one at a time as they
+    are read; the tables made, with their rows."""
     from server.engine.session import quote_ident
 
-    for kind, step in steps:
+    for kind, step in todo:
         if time.monotonic() > deadline:
             raise ConnectorError("The dump took too long to load")
         try:
             if kind == "sql":
                 session.execute(step)
             else:
-                _load_copy(session, step, quote_ident)
+                _load_copy(session, step)
         except ConnectorError:
             raise
         except Exception as exc:  # duckdb's own errors, in words for the user
@@ -446,11 +561,9 @@ def load(
     ]
 
 
-def _load_copy(session: Any, copy: Copy, quote_ident) -> None:
-    """A COPY block's rows, as text values the table's types cast."""
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-
+def _load_copy(session: Any, copy: Copy) -> None:
+    """A COPY block's rows, as text values the table's types cast, loaded
+    ``COPY_BATCH`` at a time as they are read."""
     columns = copy.columns or [
         r[0]
         for r in session.fetchall(
@@ -463,30 +576,39 @@ def _load_copy(session: Any, copy: Copy, quote_ident) -> None:
         raise ConnectorError(
             f"COPY into '{copy.table}', a table the dump never creates"
         )
+    batch: List[List[Optional[str]]] = []
+    for row in copy.rows:
+        _check_row(copy, row)
+        batch.append(row)
+        if len(batch) >= COPY_BATCH:
+            _insert_batch(session, copy, columns, batch)
+            batch = []
+    if batch:
+        _insert_batch(session, copy, columns, batch)
+
+
+def _insert_batch(
+    session: Any, copy: Copy, columns: List[str], batch: List[List[Optional[str]]]
+) -> None:
+    """One batch of a COPY block's rows into its table, through a Parquet file
+    in the session's folder: values are never written into the SQL."""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from server.engine.session import quote_ident
+
     target = session.path("tmp", "copy.parquet")
-    for begin in range(0, max(len(copy.rows), 1), COPY_BATCH):
-        batch = copy.rows[begin : begin + COPY_BATCH]
-        if not batch:
-            return
-        if any(len(row) != len(columns) for row in batch):
-            raise ConnectorError(
-                f"A COPY row of '{copy.table}' does not have {len(columns)} values"
-            )
-        arrays = [
-            pa.array([row[i] for row in batch], pa.string())
-            for i in range(len(columns))
-        ]
-        pq.write_table(
-            pa.Table.from_arrays(arrays, names=[f"c{i}" for i in range(len(columns))]),
-            target,
-        )
-        cols = ", ".join(quote_ident(c) for c in columns)
-        picks = ", ".join(f"c{i}" for i in range(len(columns)))
-        session.execute(
-            f"INSERT INTO {quote_ident(copy.table)} ({cols}) "
-            f"SELECT {picks} FROM read_parquet(?)",
-            [str(target)],
-        )
+    width = len(columns)
+    arrays = [pa.array([row[i] for row in batch], pa.string()) for i in range(width)]
+    pq.write_table(
+        pa.Table.from_arrays(arrays, names=[f"c{i}" for i in range(width)]), target
+    )
+    cols = ", ".join(quote_ident(c) for c in columns)
+    picks = ", ".join(f"c{i}" for i in range(width))
+    session.execute(
+        f"INSERT INTO {quote_ident(copy.table)} ({cols}) SELECT {picks} FROM read_parquet(?)",
+        [str(target)],
+    )
     target.unlink(missing_ok=True)
 
 
@@ -498,13 +620,14 @@ def load_dump(
     from server.engine.session import EngineSession
 
     deadline = time.monotonic() + limits.timeout_s
-    text = read_text(path, limits.max_bytes)
-    dialect = dialect or detect_dialect(text)
-    steps = plan(text, dialect, deadline)
-    del text
+    dialect = dialect or detect_dialect(head(path, limits.max_bytes))
+    # Two passes over the file: the whole dump is checked before anything runs.
+    check(chunks(path, limits.max_bytes), dialect, deadline)
     session = EngineSession(work_dir, timeout_s=limits.timeout_s)
     try:
-        tables = load(session, steps, deadline)
+        tables = load(
+            session, steps(chunks(path, limits.max_bytes), dialect, deadline), deadline
+        )
     except BaseException:
         session.close()
         raise

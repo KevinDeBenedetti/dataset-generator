@@ -66,6 +66,11 @@ function, an extension, `ATTACH`, `CREATE TABLE … AS SELECT`, a psql `\`
 command. A `pg_dump` custom-format archive (`-Fc`) is refused too: export it as
 plain SQL (`pg_dump -Fp`, or `pg_restore -f dump.sql`).
 
+The dump is read twice, as a stream: a first pass checks every statement, a
+second one runs them one at a time and loads `COPY` rows in batches of 50,000.
+Neither pass holds the whole dump in memory, only the statement at hand, so
+the memory of an upload or a run does not grow with the dump's size.
+
 The upload lists the tables the dump creates, with their row counts
 (`config.tables`); the data source's `config.table` names the one that is the
 data, set at once when there is only one, else picked on the **Data sources**
@@ -101,6 +106,19 @@ and the resource's last modification. The fingerprint is the resource's
 checksum, else its modification date and size, else the file's SHA-256. A rate
 limit (429) is retried after its `Retry-After` (30 s at most, three times); an
 unreachable API or a refusal is reported in words, never as a stack trace.
+
+The same search lists the APIs the catalogue records
+([dataservices](https://www.data.gouv.fr/api/1/dataservices/), five at most;
+`extra.kind` is `dataservice`, `dataset` for the others), with their producer,
+access type (open, or open with an account and a key), published rate limit and
+documentation. The licence is the API's own, else that of the first dataset it
+serves. An API's `config` is a [REST](#rest-apis) config to complete, not a
+data source: its base URL, its producer, and a `rate_limit_per_s` of 80% of the
+strictest published limit (`30 requêtes par minute` gives 0.4), or 1 a second
+when none is published. On the **Data sources** page, picking one opens the
+REST form with that config, its name and its licence; the endpoint's path,
+records and pagination are yours to add. A failing API search still lists the
+datasets.
 
 ## File at a URL
 
@@ -196,7 +214,10 @@ The REST form offers ready-made presets (`GET /connectors/rest/presets`): pick
 one, fill its few fields, and `POST /connectors/rest/presets/{preset_id}`
 returns the `rest` config, name and licence that `POST /data-sources` then
 adds. Their rate limit is below the API's own, since every user of the app
-calls from the same address, and holds even when the config is edited.
+calls from the same address, and holds even when the config is edited. The
+list answers in the request's language: each preset's title, description and
+form fields (titles and hints) come from `connectors.presets.<id>` in
+`apps/server/core/locales/<locale>.json`, English when a key is missing.
 
 | Preset                              | API                                                                                                                              | Key                                                                                                                  | Licence             | Limits kept                                                            |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------- |
@@ -220,4 +241,5 @@ calls from the same address, and holds even when the config is edited.
   `codeCommuneEtablissement:29019`). A sole trader's legal unit is a person:
   their names, sex, birth date and place and nationality come with every
   establishment, so a new recipe of this data source starts with `mask` steps
-  that drop those columns.
+  that drop those columns (with `missing_ok`: a field the API leaves out is
+  skipped, not an error).

@@ -131,6 +131,27 @@ def test_mask_hash_and_drop(s):
     assert "day" not in dict(out.schema)
 
 
+def test_a_mask_on_a_missing_column_fails_by_default(s):
+    with pytest.raises(StepError, match="unknown column 'phone'"):
+        run(s, [{"op": "mask", "column": "phone", "method": "drop"}])
+
+
+@pytest.mark.parametrize("method", ["drop", "hash", "redact", "truncate"])
+def test_a_mask_may_skip_a_missing_column_with_a_warning(s, method):
+    out = run(
+        s,
+        [
+            {"op": "mask", "column": "phone", "method": method, "missing_ok": True},
+            {"op": "mask", "column": "email", "method": "drop", "missing_ok": True},
+        ],
+    )
+    assert [n for n, _ in out.schema] == ["id", "name", "pop", "day"]
+    assert out.step_rows == [4, 4]
+    assert out.warnings == [
+        {"step": 0, "message": "column 'phone' is missing: step skipped"}
+    ]
+
+
 def test_trim(s):
     run(s, [{"op": "trim", "columns": ["name"]}])
     assert rows(s, "SELECT name FROM result WHERE id = 2") == [("Arzano",)]

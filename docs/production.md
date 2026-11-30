@@ -39,10 +39,19 @@ other branches, and a tag that is not on `main` is refused. amd64 only unless th
 `IMAGE_PLATFORMS` repository variable says otherwise (`linux/amd64,linux/arm64`).
 A release is only deployable once that workflow is green — a tag without an image
 leaves the deployment's migration Job in `ImagePullBackOff`. Each image gets a
-signed SLSA provenance attestation, stored by GitHub rather than in the registry:
+signed SLSA provenance attestation, stored by GitHub and pushed to GHCR as a
+referrer of the image (the tag still points to the image manifest), so a cluster
+policy such as Kyverno can check it from the registry. Verify it from GitHub's
+attestations API:
 
 ```sh
 gh attestation verify oci://ghcr.io/<owner>/dataset-generator-server:vX.Y.Z -R <owner>/dataset-generator
+```
+
+or from the registry, as the cluster does:
+
+```sh
+gh attestation verify oci://ghcr.io/<owner>/dataset-generator-server@<digest> --owner <owner> --bundle-from-oci
 ```
 
 What a deployment runs, from the server image:

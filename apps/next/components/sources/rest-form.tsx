@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { saveDataSourceSecret, testDataSource, type DataSource } from '@/api/sdk'
 import { useCreateDataSource } from '@/hooks/use-data-sources'
-import { PresetPicker } from './preset-picker'
+import { PresetPicker, type PickedPreset } from './preset-picker'
 
 // A worked example: the Géo API's communes of one département, no key.
 const EXAMPLE = {
@@ -17,18 +17,19 @@ const EXAMPLE = {
 }
 
 // One GET endpoint of a REST API (#313): its config as JSON, an optional key,
-// then a test of the first page.
-export function RestForm({ onDone }: { onDone: () => void }) {
+// then a test of the first page. `initial` prefills it (an API picked in the
+// data.gouv.fr search, #342).
+export function RestForm({ onDone, initial }: { onDone: () => void; initial?: PickedPreset }) {
   const t = useTranslations('sources.rest')
   const create = useCreateDataSource()
-  const [name, setName] = useState('')
-  const [licence, setLicence] = useState('')
-  const [text, setText] = useState(JSON.stringify(EXAMPLE, null, 2))
+  const [name, setName] = useState(initial?.name ?? '')
+  const [licence, setLicence] = useState(initial?.licence ?? '')
+  const [text, setText] = useState(JSON.stringify(initial?.config ?? EXAMPLE, null, 2))
   const [key, setKey] = useState('')
   const [created, setCreated] = useState<DataSource | null>(null)
   const [tested, setTested] = useState<{ records: number; columns: string[] } | null>(null)
   const [testing, setTesting] = useState(false)
-  const [keyUrl, setKeyUrl] = useState<string | null>(null)
+  const [keyUrl, setKeyUrl] = useState<string | null>(initial?.keyUrl ?? null)
 
   let parsed: Record<string, unknown> | null = null
   let parseError = ''

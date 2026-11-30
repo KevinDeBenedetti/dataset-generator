@@ -13,10 +13,11 @@ from server.connectors.base import ConnectorError, Limits
 from server.services.credentials import Credentials
 from server.connectors.sql_dump import (
     SqlDumpConnector,
+    check,
     describe,
     detect_dialect,
     load_dump,
-    plan,
+    statements,
 )
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "sql"
@@ -89,7 +90,7 @@ def test_a_gzipped_dump_loads(tmp_path):
 def test_a_dangerous_statement_is_refused_before_anything_runs(statement):
     dump = (FIXTURES / "communes_pg.sql").read_text() + "\n" + statement + "\n"
     with pytest.raises(ConnectorError):
-        plan(dump, "postgres")
+        check(dump, "postgres")
 
 
 def test_a_custom_format_archive_says_how_to_export(tmp_path):
@@ -197,10 +198,10 @@ def test_uploading_a_dump_makes_a_sql_dump_source(test_db, client_for):
 def test_pg_dump_meta_commands_are_skipped_and_others_refused():
     dump = (FIXTURES / "communes_pg.sql").read_text()
     restricted = "\\restrict abc123\n" + dump + "\n\\unrestrict abc123\n"
-    assert any(kind == "copy" for kind, _ in plan(restricted, "postgres"))
+    assert check(restricted, "postgres")["copy"] == 1
     for line in ("\\! rm -rf /", "-- a comment\n\\o /tmp/out", "\\copy t to '/tmp/x'"):
         with pytest.raises(ConnectorError, match="psql command"):
-            plan(dump + "\n" + line + "\n", "postgres")
+            check(dump + "\n" + line + "\n", "postgres")
 
 
 def test_an_unterminated_quote_or_comment_reads_in_linear_time():
@@ -208,7 +209,105 @@ def test_an_unterminated_quote_or_comment_reads_in_linear_time():
 
     start = time.monotonic()
     # The comment runs to the end: only the CREATE TABLE is left.
-    assert len(plan("CREATE TABLE t (a int);\n" + "/* '" * 200_000, "mysql")) == 1
+    assert check("CREATE TABLE t (a int);\n" + "/* '" * 200_000, "mysql") == {
+        "sql": 1,
+        "copy": 0,
+    }
     with pytest.raises(ConnectorError, match="not loaded"):
-        plan("CREATE TABLE t (a int);\n" + "'/*" * 200_000, "postgres")
+        check("CREATE TABLE t (a int);\n" + "'/*" * 200_000, "postgres")
     assert time.monotonic() - start < 5
+
+
+def _split(text, size):
+    return (text[i : i + size] for i in range(0, len(text), size))
+
+
+@pytest.mark.parametrize("size", [1, 2, 3, 7, 64])
+def test_a_dump_read_in_small_chunks_reads_as_a_whole(size):
+    """Chunk boundaries can fall inside a quote, a comment, a COPY row or a
+    psql command: the statements and rows are the same."""
+    dump = "\\restrict abc\n" + (FIXTURES / "communes_pg.sql").read_text()
+
+    def read(source):
+        return [
+            (stmt, copy and (copy.table, copy.columns, list(copy.rows)))
+            for stmt, copy in statements(source, "postgres")
+        ]
+
+    assert read(_split(dump, size)) == read(dump)
+    assert check(_split(dump, size), "postgres") == check(dump, "postgres")
+
+
+def test_statements_come_before_the_dump_is_read_whole():
+    """A dump is read as it is used: the first statement and the first COPY
+    rows come before the rest of the file is read."""
+    pulled = []
+
+    def chunks():
+        yield "CREATE TABLE t (a text);\nCOPY t (a) FROM stdin;\n"
+        for i in range(1_000_000):
+            pulled.append(i)
+            yield f"row{i}\n"
+        yield "\\.\n"
+
+    stream = statements(chunks(), "postgres")
+    assert next(stream) == ("CREATE TABLE t (a text)", None)
+    _, copy = next(stream)
+    assert copy is not None
+    assert next(copy.rows) == ["row0"]
+    assert len(pulled) < 1000
+
+
+def test_a_large_copy_block_loads_in_batches(tmp_path, monkeypatch):
+    monkeypatch.setattr("server.connectors.sql_dump.COPY_BATCH", 3)
+    monkeypatch.setattr("server.connectors.sql_dump.CHUNK", 16)
+    path = tmp_path / "dump.sql"
+    rows = "".join(f"{i}\tname {i}\n" for i in range(10))
+    path.write_text(
+        "CREATE TABLE t (id integer, nom text);\n"
+        f"COPY t (id, nom) FROM stdin;\n{rows}\\.\n"
+    )
+    session, _, tables = load_dump(path, tmp_path / "w", LIMITS)
+    try:
+        assert [(t.name, t.rows) for t in tables] == [("t", 10)]
+        assert session.fetchone("SELECT sum(id) FROM t")[0] == 45
+    finally:
+        session.close()
+
+
+def test_a_refused_statement_after_the_data_runs_nothing(tmp_path, monkeypatch):
+    """The whole dump is checked before its first statement runs."""
+    from server.connectors import sql_dump
+
+    ran = []
+    monkeypatch.setattr(sql_dump, "load", lambda *a, **k: ran.append(a))
+    path = tmp_path / "dump.sql"
+    path.write_text(
+        (FIXTURES / "communes_pg.sql").read_text() + "\nDROP DATABASE prod;\n"
+    )
+    with pytest.raises(ConnectorError, match="DROP DATABASE"):
+        load_dump(path, tmp_path / "w", LIMITS)
+    assert ran == []
+
+
+@pytest.mark.parametrize(
+    "dump, error",
+    [
+        (
+            "CREATE TABLE t (a int, b text);\nCOPY t (a, b) FROM stdin;\n1\tx\n2\n\\.\n",
+            "does not have 2 values",
+        ),
+        (
+            "CREATE TABLE t (a int, b text);\nCOPY t FROM stdin;\n1\tx\ty\n\\.\n",
+            "does not have 2 values",
+        ),
+        (
+            "CREATE TABLE t (a int);\nCOPY other (a) FROM stdin;\n1\n\\.\n",
+            "never creates",
+        ),
+    ],
+)
+def test_a_bad_copy_block_is_refused_by_the_check(dump, error):
+    """The first pass refuses what the load would fail on, before anything runs."""
+    with pytest.raises(ConnectorError, match=error):
+        check(dump, "postgres")

@@ -28,6 +28,89 @@
     "upload": {
       "title": "Envoi de fichier",
       "description": "Un fichier CSV, TSV, JSON, JSONL, Parquet ou Excel (.xlsx) de votre ordinateur"
+    },
+    "presets": {
+      "geo-communes": {
+        "title": "Géo API — communes",
+        "description": "Les communes d'un département (ou de France) : codes, codes postaux, population, superficie",
+        "fields": {
+          "departement": {
+            "title": "Département",
+            "description": "Un code de département (29, 2A, 971) ; vide : toutes les communes"
+          }
+        }
+      },
+      "geo-divisions": {
+        "title": "Géo API — départements ou régions",
+        "description": "Les départements ou les régions, avec leurs codes",
+        "fields": {
+          "level": {
+            "title": "Niveau"
+          }
+        }
+      },
+      "adresse-search": {
+        "title": "API Adresse — recherche",
+        "description": "Les adresses qui correspondent à un texte (50 au plus), avec leurs codes et coordonnées",
+        "fields": {
+          "q": {
+            "title": "Adresse",
+            "description": "L'adresse à chercher"
+          },
+          "citycode": {
+            "title": "Code commune",
+            "description": "Seulement dans cette commune (code INSEE)"
+          },
+          "type": {
+            "title": "Type de résultat"
+          },
+          "limit": {
+            "title": "Résultats"
+          }
+        }
+      },
+      "adresse-reverse": {
+        "title": "API Adresse — géocodage inverse",
+        "description": "Les adresses les plus proches d'un point",
+        "fields": {
+          "lat": {
+            "title": "Latitude"
+          },
+          "lon": {
+            "title": "Longitude"
+          },
+          "limit": {
+            "title": "Résultats"
+          }
+        }
+      },
+      "annuaire-offices": {
+        "title": "Annuaire de l'administration — guichets publics",
+        "description": "Les guichets publics d'un département : adresses, téléphones, horaires d'ouverture",
+        "fields": {
+          "departement": {
+            "title": "Département",
+            "description": "Un code de département (29, 2A, 971)"
+          },
+          "service": {
+            "title": "Type de guichet",
+            "description": "Seulement ce type de guichet (mairie, prefecture, caf…)"
+          }
+        }
+      },
+      "sirene-establishments": {
+        "title": "Sirene (INSEE) — établissements",
+        "description": "Les établissements qu'une requête trouve (une clé d'API de l'INSEE est nécessaire)",
+        "fields": {
+          "q": {
+            "title": "Requête",
+            "description": "Une requête multicritère de l'INSEE, par ex. codeCommuneEtablissement:29019"
+          },
+          "max_records": {
+            "title": "Nombre maximal d'enregistrements"
+          }
+        }
+      }
     }
   },
   "platform": {

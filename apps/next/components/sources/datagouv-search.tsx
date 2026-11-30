@@ -3,8 +3,9 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import type { ConnectorCandidate, DatagouvResource } from '@/api/sdk'
+import type { ConnectorCandidate, DatagouvDataservice, DatagouvResource } from '@/api/sdk'
 import { useCreateDataSource, useDatagouvProfile, useDiscover } from '@/hooks/use-data-sources'
+import type { PickedPreset } from './preset-picker'
 
 const SEARCH_DELAY_MS = 400
 
@@ -165,8 +166,98 @@ function Result({ candidate, onDone }: { candidate: ConnectorCandidate; onDone: 
   )
 }
 
-// Search data.gouv.fr, pick a resource, add it as a data source (#311).
-export function DatagouvSearch({ onDone }: { onDone: () => void }) {
+// An API the catalogue lists (#342): its official record, then the REST form
+// prefilled with its base URL, producer, licence and a rate below its limit.
+function Api({
+  candidate,
+  onApi,
+}: {
+  candidate: ConnectorCandidate
+  onApi: (picked: PickedPreset) => void
+}) {
+  const t = useTranslations('sources.datagouv')
+  const extra = candidate.extra as unknown as DatagouvDataservice
+  return (
+    <div className="card">
+      <div className="card-head">
+        <div>
+          <div className="card-title">
+            <span className="badge badge-secondary">{t('api')}</span> {candidate.title}
+          </div>
+          <div className="card-desc">
+            {extra.organization ?? '—'} ·{' '}
+            <span className="badge badge-info">{extra.licence ?? t('noLicence')}</span>
+            {extra.access_type && <> · {t(`access.${accessKind(extra.access_type)}`)}</>}
+            {extra.page && (
+              <>
+                {' '}
+                ·{' '}
+                <a
+                  className="underline"
+                  href={extra.page}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  data.gouv.fr
+                </a>
+              </>
+            )}
+            {extra.documentation && (
+              <>
+                {' '}
+                ·{' '}
+                <a
+                  className="underline"
+                  href={extra.documentation}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                >
+                  {t('documentation')}
+                </a>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="card-body" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <p className="hint">{t('rateLimit', { limit: extra.rate_limiting ?? t('noRateLimit') })}</p>
+        <div>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() =>
+              onApi({
+                name: candidate.title.slice(0, 100),
+                licence: extra.licence ?? '',
+                config: candidate.config,
+                needsKey: extra.access_type != null && extra.access_type !== 'open',
+                keyUrl: extra.page ?? null,
+              })
+            }
+          >
+            {t('openRest')}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function accessKind(access: string): 'open' | 'account' | 'restricted' {
+  if (access === 'open') return 'open'
+  if (access === 'open_with_account') return 'account'
+  return 'restricted'
+}
+
+// Search data.gouv.fr, pick a resource, add it as a data source (#311); or
+// pick an API and complete its REST config (#342).
+export function DatagouvSearch({
+  onDone,
+  onApi,
+}: {
+  onDone: () => void
+  onApi: (picked: PickedPreset) => void
+}) {
   const t = useTranslations('sources.datagouv')
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
@@ -187,9 +278,17 @@ export function DatagouvSearch({ onDone }: { onDone: () => void }) {
       {isFetching && <p className="hint">{t('searching')}</p>}
       {error && <p className="hint">{error.message}</p>}
       {data && data.candidates.length === 0 && <p className="hint">{t('none')}</p>}
-      {(data?.candidates ?? []).map((c) => (
-        <Result key={String(c.extra.dataset_id ?? c.title)} candidate={c} onDone={onDone} />
-      ))}
+      {(data?.candidates ?? []).map((c) =>
+        c.extra.kind === 'dataservice' ? (
+          <Api
+            key={`api:${String(c.extra.dataservice_id ?? c.title)}`}
+            candidate={c}
+            onApi={onApi}
+          />
+        ) : (
+          <Result key={String(c.extra.dataset_id ?? c.title)} candidate={c} onDone={onDone} />
+        ),
+      )}
     </div>
   )
 }
