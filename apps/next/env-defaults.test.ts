@@ -32,7 +32,7 @@ describe('blank values fall back to the defaults', () => {
     const { ssoUrl } = await import('./api/sdk')
 
     expect(ssoUrl('github')).toBe('http://localhost:8000/auth/github/login')
-    expect(ssoUrl('infomaniak', 'link')).toBe('http://localhost:8000/auth/infomaniak/link')
+    expect(ssoUrl('google', 'link')).toBe('http://localhost:8000/auth/google/link')
   })
 })
 

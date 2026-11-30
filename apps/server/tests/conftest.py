@@ -391,7 +391,6 @@ def _reset_login_rate_limiter():
         rate_limit.sso_rate_limiter,
         rate_limit.secrets_rate_limiter,
         rate_limit.admin_login_rate_limiter,
-        rate_limit.hf_login_rate_limiter,
     )
     for limiter in limiters:
         limiter.clear()

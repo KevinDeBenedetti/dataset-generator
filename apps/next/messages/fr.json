@@ -103,25 +103,6 @@
     "password": "Mot de passe",
     "failed": "Échec de la connexion",
     "submit": "Se connecter",
-    "hf": {
-      "username": "Identifiant Hugging Face",
-      "token": "Jeton d'accès Hugging Face",
-      "tokenHelp": "L'application le vérifie auprès de Hugging Face, le garde chiffré et publie vos jeux de données avec. Il lui faut l'accès en écriture.",
-      "createToken": "Créer un jeton en écriture",
-      "submit": "Me connecter avec mon jeton",
-      "errors": {
-        "token_malformed": "Ceci ne ressemble pas à un jeton Hugging Face (ils commencent par hf_).",
-        "token_invalid": "Hugging Face a refusé ce jeton : il a peut-être été révoqué.",
-        "token_other_account": "Ce jeton appartient à un autre compte.",
-        "token_read_only": "Ce jeton ne peut pas écrire dans votre compte.",
-        "signup_closed": "Les nouveaux comptes ne sont pas ouverts pour le moment.",
-        "account_disabled": "Ce compte est désactivé.",
-        "hub_unavailable": "Hugging Face est injoignable. Réessayez dans un instant.",
-        "rate_limited": "Trop de tentatives échouées. Réessayez dans une minute.",
-        "signup_not_member": "Les inscriptions sont réservées aux membres de certaines organisations Hugging Face.",
-        "signup_orgs_hidden": "Votre jeton ne montre pas vos organisations : donnez-lui la permission de lire vos appartenances aux organisations, puis réessayez."
-      }
-    },
     "errors": {
       "signup_closed": "La création de compte est fermée pour le moment.",
       "domain_not_allowed": "Les comptes sont limités à certains domaines d'e-mail.",

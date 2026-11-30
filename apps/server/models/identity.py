@@ -9,7 +9,7 @@ from server.core.database import Base
 
 
 class Identity(Base):
-    """An external sign-in (Infomaniak, GitHub) linked to an account.
+    """An external sign-in (Google, GitHub) linked to an account.
 
     ``(provider, subject)`` is the provider's stable id for the person — never
     the email, which can change or be re-registered by someone else. An account

@@ -384,91 +384,9 @@ class TestAdminLogin:
         assert resp.status_code in (400, 409, 422)
 
 
-class TestHfLogin:
-    """POST /auth/hf: a user, with their Hugging Face username and token."""
-
-    TOKEN = "hf_" + "c" * 34
-
-    @pytest.fixture(autouse=True)
-    def hub(self, monkeypatch):
-        import json
-        from pathlib import Path
-
-        from server.auth import hf_token
-        from server.services import platform
-
-        fixtures = Path(__file__).resolve().parent.parent / "fixtures" / "hf_whoami"
-        self.answers = {
-            self.TOKEN: json.loads((fixtures / "write.json").read_text()),
-            "hf_" + "r" * 34: json.loads((fixtures / "read.json").read_text()),
-        }
-
-        def fetch(token):
-            if token not in self.answers:
-                raise hf_token.SignInRefused(
-                    "token_invalid", "Hugging Face rejected this token"
-                )
-            return self.answers[token]
-
-        monkeypatch.setattr(hf_token, "whoami_fetcher", fetch)
-        monkeypatch.setattr(platform, "signup_policy", lambda: "open")
-
-    def _login(self, client, username="alice", token=None):
-        return client.post(
-            "/auth/hf", json={"username": username, "token": token or self.TOKEN}
-        )
-
-    def test_signs_in_and_never_returns_the_token(self, client):
-        resp = self._login(client)
-        assert resp.status_code == 200, resp.text
-        body = resp.json()
-        assert body["name"] == "alice" and body["provider"] == "hf"
-        assert self.TOKEN not in resp.text
-        me = client.get("/auth/me")
-        assert me.status_code == 200 and self.TOKEN not in me.text
-        secrets = client.get("/me/secrets")
-        assert secrets.status_code == 200 and self.TOKEN not in secrets.text
-
-    @pytest.mark.parametrize(
-        "username,token,status,code",
-        [
-            ("bob", None, 401, "token_other_account"),
-            ("alice", "hf_" + "r" * 34, 403, "token_read_only"),
-            ("alice", "hf_" + "z" * 34, 401, "token_invalid"),
-            ("alice", "not-a-token", 401, "token_malformed"),
-        ],
+def test_no_user_sign_in_accepts_a_hugging_face_token(client):
+    """Users sign in with a provider (SSO): a token is a Settings secret only."""
+    resp = client.post(
+        "/auth/hf", json={"username": "alice", "token": "hf_" + "c" * 34}
     )
-    def test_each_refusal_has_its_code(self, client, username, token, status, code):
-        resp = self._login(client, username, token)
-        assert resp.status_code == status
-        assert resp.json()["code"] == code
-
-    def test_refusals_are_translated(self, client):
-        resp = client.post(
-            "/auth/hf",
-            json={"username": "bob", "token": self.TOKEN},
-            headers={"Accept-Language": "fr"},
-        )
-        assert resp.json()["detail"] == "Ce jeton appartient à un autre compte"
-
-    def test_closed_sign_up_refuses_a_new_account(self, client, monkeypatch):
-        from server.services import platform
-
-        monkeypatch.setattr(platform, "signup_policy", lambda: "closed")
-        resp = self._login(client)
-        assert resp.status_code == 403 and resp.json()["code"] == "signup_closed"
-
-    def test_ten_failures_a_minute_then_429(self, client):
-        for _ in range(10):
-            assert self._login(client, token="hf_" + "z" * 34).status_code == 401
-        assert self._login(client).status_code == 429
-
-    def test_a_hub_outage_answers_503(self, client, monkeypatch):
-        from server.auth import hf_token
-
-        def down(_token):
-            raise hf_token.HubUnavailable()
-
-        monkeypatch.setattr(hf_token, "whoami_fetcher", down)
-        resp = self._login(client)
-        assert resp.status_code == 503 and resp.json()["code"] == "hub_unavailable"
+    assert resp.status_code in (404, 405)

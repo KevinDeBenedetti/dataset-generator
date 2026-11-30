@@ -1,4 +1,4 @@
-"""SSO routes end to end, on the real app: Infomaniak (OIDC) and GitHub (OAuth 2).
+"""SSO routes end to end, on the real app: Google (OIDC) and GitHub (OAuth 2).
 
 The provider's token endpoint and API are faked; the state, PKCE and session
 cookie handling are Authlib's real ones.
@@ -31,11 +31,11 @@ def _sso_config(monkeypatch):
     monkeypatch.setattr(
         config, "github_redirect_uri", "http://testserver/auth/github/callback"
     )
-    monkeypatch.setattr(config, "infomaniak_issuer", "")
+    monkeypatch.setattr(config, "google_client_id", "")
     monkeypatch.setattr(config, "frontend_url", FRONT)
     monkeypatch.setattr(config, "allow_signup", True)
     monkeypatch.setattr(config, "admin_emails_raw", "")
-    monkeypatch.setattr(config, "sso_trusted_email_providers_raw", "infomaniak,github")
+    monkeypatch.setattr(config, "sso_trusted_email_providers_raw", "google,github")
     sso.reset_oauth_cache()
     yield
     sso.reset_oauth_cache()
@@ -95,7 +95,8 @@ def test_providers_lists_only_switches(web):
         "label": "GitHub",
         "configured": True,
     }
-    assert by_name["infomaniak"]["configured"] is False
+    assert by_name["google"]["configured"] is False
+    assert set(by_name) == {"google", "github"}
     assert set(body) == {"providers", "local_login", "signup_open", "admin_totp"}
     assert "gh-secret" not in str(body)
 
@@ -291,31 +292,42 @@ def test_linking_needs_a_session(web):
 
 def test_unknown_and_unconfigured_providers(web, monkeypatch):
     assert web.get("/auth/facebook/login").status_code == 404
-    assert web.get("/auth/infomaniak/login").status_code == 503
+    assert web.get("/auth/infomaniak/login").status_code == 404
+    assert web.get("/auth/google/login").status_code == 503
     monkeypatch.setattr(config, "github_client_secret", "")
     assert web.get("/auth/github/login").status_code == 503
 
 
-def test_the_legacy_oidc_routes_still_reach_infomaniak(web, monkeypatch):
+def test_a_google_sign_in_reads_the_verified_email_of_the_id_token(
+    web, test_db, monkeypatch
+):
     client = MagicMock()
     client.authorize_access_token = AsyncMock(
         return_value={
             "userinfo": {
-                "sub": "ik-1",
-                "email": "ik@example.com",
+                "sub": "1077",
+                "email": "Dev@Example.com",
                 "email_verified": True,
+                "name": "Dev",
             }
         }
     )
-    monkeypatch.setattr(config, "infomaniak_issuer", "https://login.infomaniak.com")
-    monkeypatch.setattr(config, "infomaniak_client_id", "cid")
-    monkeypatch.setattr(config, "infomaniak_client_secret", "secret")
+    monkeypatch.setattr(config, "google_client_id", "cid")
+    monkeypatch.setattr(config, "google_client_secret", "secret")
     monkeypatch.setattr("server.api.auth.get_client", lambda provider: client)
 
-    response = web.get("/auth/oidc/callback?code=c&state=s", follow_redirects=False)
+    response = web.get("/auth/google/callback?code=c&state=s", follow_redirects=False)
 
     assert response.headers["location"] == f"{FRONT}/dashboard"
     assert config.auth_cookie_name in response.cookies
+    identity = test_db.scalar(select(Identity))
+    assert (identity.provider, identity.subject) == ("google", "1077")
+    assert test_db.get(User, identity.user_id).email == "dev@example.com"
+
+
+def test_the_legacy_infomaniak_routes_are_gone(web):
+    assert web.get("/auth/oidc/login").status_code == 404
+    assert web.get("/auth/oidc/callback?code=c&state=s").status_code == 404
 
 
 def test_sign_out_everywhere_kills_existing_access_tokens(web, test_db):

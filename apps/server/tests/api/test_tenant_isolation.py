@@ -188,7 +188,6 @@ _NOT_RESOURCE_ROUTES = {
     ("GET", "/ready"),
     ("POST", "/auth/login"),
     ("POST", "/auth/admin/login"),
-    ("POST", "/auth/hf"),
     ("GET", "/data-sources"),
     ("POST", "/data-sources"),
     ("POST", "/data-sources/upload"),

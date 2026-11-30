@@ -1,12 +1,9 @@
-"""Users sign in with their Hugging Face username and token (ADR 0002).
+"""The Hugging Face token a user saves in Settings (ADR 0002): what the Hub's
+``whoami`` says of it, and its re-checks, before a publication and once a day.
 
-The token proves who the user is *and* lets the app publish for them, so it is
-checked with the Hub's ``whoami`` at every sign-in and kept, encrypted, as the
-user's ``hf_token`` secret for the worker. The account is keyed on the Hub's
-stable account id (``whoami()["id"]``), never the username, which can change.
-
-A refusal is a :class:`SignInRefused` with a code the login page translates;
-the token is never logged nor echoed in a message.
+Users no longer sign in with a token: they sign in with a provider (SSO), and
+the token is only their publishing credential, stored encrypted as their
+``hf_token`` secret. It is never logged nor echoed in a message.
 """
 
 import logging
@@ -14,27 +11,14 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional
 
-from sqlalchemy.orm import Session
-
-from server.models.user import AuthProvider, User, UserRole
+from server.models.user import AuthProvider, User
 from server.services import audit
 
 logger = logging.getLogger(__name__)
 
-TOKEN_PREFIX = "hf_"  # noqa: S105 — a prefix, not a value
-TOKEN_MIN_CHARS = 20
-TOKEN_MAX_CHARS = 200
 
-
-class SignInRefused(Exception):
-    """The sign-in can't proceed. ``code`` names the reason for the login page;
-    ``status`` is the HTTP status the route answers."""
-
-    def __init__(self, code: str, message: str, status: int = 401):
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.status = status
+class TokenRejected(Exception):
+    """The Hub rejected the token (401/403): revoked, or never valid."""
 
 
 class HubUnavailable(Exception):
@@ -58,7 +42,7 @@ class TokenInfo:
 
 
 def _fetch_whoami(token: str) -> Dict[str, Any]:
-    """``whoami`` on the Hub. 401 → :class:`SignInRefused`, else
+    """``whoami`` on the Hub. 401 → :class:`TokenRejected`, else
     :class:`HubUnavailable` for anything the Hub didn't answer."""
     import httpx
     from huggingface_hub import HfApi
@@ -69,9 +53,7 @@ def _fetch_whoami(token: str) -> Dict[str, Any]:
     except HfHubHTTPError as exc:
         status = getattr(getattr(exc, "response", None), "status_code", None)
         if status in (401, 403):
-            raise SignInRefused(
-                "token_invalid", "Hugging Face rejected this token"
-            ) from None
+            raise TokenRejected() from None
         raise HubUnavailable() from None
     except (httpx.HTTPError, OSError):
         raise HubUnavailable() from None
@@ -79,18 +61,6 @@ def _fetch_whoami(token: str) -> Dict[str, Any]:
 
 # The Hub call, replaced in tests by recorded answers (tests/fixtures/hf_whoami).
 whoami_fetcher: Callable[[str], Dict[str, Any]] = _fetch_whoami
-
-
-def check_token_shape(token: str) -> None:
-    """Refuse what is obviously not a Hugging Face token, before any Hub call."""
-    if (
-        not token.startswith(TOKEN_PREFIX)
-        or not TOKEN_MIN_CHARS <= len(token) <= TOKEN_MAX_CHARS
-        or any(c.isspace() for c in token)
-    ):
-        raise SignInRefused(
-            "token_malformed", "This doesn't look like a Hugging Face token"
-        )
 
 
 def _scoped_writes(access: Dict[str, Any]) -> Dict[str, bool]:
@@ -132,113 +102,8 @@ def token_info(who: Dict[str, Any]) -> TokenInfo:
     )
 
 
-def check_token(username: str, token: str) -> TokenInfo:
-    """Check ``token`` with the Hub for ``username``; :class:`SignInRefused`
-    when it can't sign that user in, :class:`HubUnavailable` when the Hub
-    didn't answer."""
-    check_token_shape(token)
-    who = whoami_fetcher(token)
-    info = token_info(who)
-    if who.get("type", "user") != "user" or not info.hf_id or not info.username:
-        raise SignInRefused("token_invalid", "Hugging Face rejected this token")
-    if info.username.lower() != username.strip().lower():
-        raise SignInRefused(
-            "token_other_account", "This token belongs to another account"
-        )
-    if not info.can_write:
-        raise SignInRefused(
-            "token_read_only",
-            "This token can't write to your account: create a write token",
-            status=403,
-        )
-    return info
-
-
 def _now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _email_for(db: Session, info: TokenInfo, user: Optional[User]) -> Optional[str]:
-    """The Hub's email, kept only when it is verified and no other account holds
-    it (an account is never joined by email)."""
-    if not info.email or not info.email_verified:
-        return user.email if user else None
-    email = info.email.lower()
-    holder = db.query(User).filter(User.email == email).first()
-    if holder is not None and (user is None or holder.id != user.id):
-        return user.email if user else None
-    return email
-
-
-SignupCheck = Callable[[TokenInfo], Optional[SignInRefused]]
-
-
-def _default_signup_check(info: TokenInfo) -> Optional[SignInRefused]:
-    """The backoffice's sign-up policy (services/platform.py)."""
-    from server.services import platform
-
-    refused = platform.check_signup(
-        info.username, info.orgs, fine_grained=info.role == "fineGrained"
-    )
-    if refused is None:
-        return None
-    return SignInRefused(refused[0], refused[1], status=403)
-
-
-def sign_in(
-    db: Session,
-    username: str,
-    token: str,
-    *,
-    ip: Optional[str] = None,
-    signup_check: SignupCheck = _default_signup_check,
-) -> User:
-    """Sign ``username`` in with ``token``: the account is created on the first
-    sign-in (if the sign-up policy allows it), found by its HF id afterwards,
-    and the token stored (replacing a different one: how a token is rotated)."""
-    from server.services import user_secrets
-    from server.services.credentials import HF_TOKEN
-
-    info = check_token(username, token)
-    user = db.query(User).filter(User.hf_id == info.hf_id).first()
-    if user is not None and not user.is_active:
-        raise SignInRefused("account_disabled", "This account is disabled", 403)
-    created = user is None
-    if user is None:
-        refused = signup_check(info)
-        if refused is not None:
-            raise refused
-        user = User(
-            hf_id=info.hf_id,
-            role=UserRole.USER,
-            provider=AuthProvider.HF,
-            is_active=True,
-        )
-        db.add(user)
-    user.hf_username = info.username
-    user.hf_avatar_url = info.avatar_url
-    user.email = _email_for(db, info, None if created else user)
-    user.last_login_at = _now()
-    db.commit()
-    db.refresh(user)
-
-    current = user_secrets.load_credentials(user.id).secret(HF_TOKEN)
-    if current != token:
-        user_secrets.set_secret(user.id, HF_TOKEN, token)
-    user_secrets.record_check(user.id, HF_TOKEN, TOKEN_OK)
-    settings = user_secrets.get_settings(user.id)
-    if not settings.get("hf_namespace"):
-        user_secrets.update_settings(user.id, {"hf_namespace": info.username})
-
-    audit.record(
-        db,
-        "user.signup.hf" if created else "user.login.hf",
-        actor=user,
-        target=user,
-        ip=ip,
-        detail={"hf_username": info.username, "token_role": info.role},
-    )
-    return user
 
 
 # --- re-checking stored tokens (before a publication, and once a day) --------
@@ -276,7 +141,7 @@ def token_state(token: str) -> str:
         return cached[1]
     try:
         info = token_info(whoami_fetcher(token))
-    except SignInRefused:
+    except TokenRejected:
         state = TOKEN_REVOKED
     except HubUnavailable:
         return TOKEN_HUB_UNAVAILABLE  # not cached: ask again next time
@@ -339,14 +204,11 @@ def ensure_can_publish(creds: Any) -> None:
     if creds.user_id and state != TOKEN_HUB_UNAVAILABLE:
         _record_state(creds.user_id, state)
     if state == TOKEN_REVOKED:
-        raise TokenUnusable(
-            "Hugging Face rejected your token. Sign in again with a new token "
-            "(or replace it in Settings)."
-        )
+        raise TokenUnusable("Hugging Face rejected your token: replace it in Settings.")
     if state == TOKEN_READ_ONLY:
         raise TokenUnusable(
-            "Your Hugging Face token can no longer write. Sign in again with a "
-            "write token (or replace it in Settings)."
+            "Your Hugging Face token can no longer write: replace it in Settings "
+            "with a write token."
         )
 
 

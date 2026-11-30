@@ -117,8 +117,8 @@ def _config(monkeypatch, **env) -> Config:
     for key in (
         "ADMIN_PASSWORD",
         "ADMIN_TOTP_SECRET",
-        "INFOMANIAK_CLIENT_ID",
-        "INFOMANIAK_CLIENT_SECRET",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
         "API_PUBLIC_URL",
         "ENABLE_LOCAL_LOGIN",
     ):
@@ -272,14 +272,20 @@ class TestProductionHardening:
         cfg = _config(monkeypatch, DATABASE_URL=None, SECRETS_ENCRYPTION_KEYS=None)
         assert len(cfg.production_problems()) == 2
 
-    def test_infomaniak_alone_is_a_sign_in_method(self, monkeypatch):
+    def test_google_alone_is_a_sign_in_method(self, monkeypatch):
         cfg = _config(
             monkeypatch,
             GITHUB_CLIENT_SECRET=None,
-            INFOMANIAK_CLIENT_ID="ik",
-            INFOMANIAK_CLIENT_SECRET="ik-secret",
+            GOOGLE_CLIENT_ID="gg",
+            GOOGLE_CLIENT_SECRET="gg-secret",
         )
         assert cfg.production_problems() == []
+
+    def test_infomaniak_is_no_sign_in_method_any_more(self, monkeypatch):
+        monkeypatch.setenv("INFOMANIAK_CLIENT_ID", "ik")
+        monkeypatch.setenv("INFOMANIAK_CLIENT_SECRET", "ik-secret")
+        cfg = _config(monkeypatch, GITHUB_CLIENT_SECRET=None)
+        assert any("No sign-in method" in p for p in cfg.production_problems())
 
     def test_local_login_alone_is_a_sign_in_method(self, monkeypatch):
         cfg = _config(monkeypatch, GITHUB_CLIENT_SECRET=None, ENABLE_LOCAL_LOGIN="true")
@@ -333,8 +339,8 @@ class TestPublicUrls:
             == "https://app.example.com/api/auth/github/callback"
         )
         assert (
-            cfg.infomaniak_redirect_uri
-            == "https://app.example.com/api/auth/infomaniak/callback"
+            cfg.google_redirect_uri
+            == "https://app.example.com/api/auth/google/callback"
         )
 
     def test_an_explicit_api_url_wins(self, monkeypatch):

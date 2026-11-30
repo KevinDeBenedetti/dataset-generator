@@ -12,7 +12,7 @@ The variables, and what `ENVIRONMENT` decides, are in
 The ingress sends `/api/*` to the API (prefix stripped) and the rest to Next.
 Set `FRONTEND_URL=https://<host>`; the API is then `https://<host>/api`
 (override with `API_PUBLIC_URL`), the SSO callbacks to register are
-`https://<host>/api/auth/infomaniak/callback` and
+`https://<host>/api/auth/google/callback` and
 `https://<host>/api/auth/github/callback`, and there is no CORS to configure.
 Behind a proxy set uvicorn's `FORWARDED_ALLOW_IPS` so rate limits see the client
 address. Health: `GET /health` (liveness, no database) and `GET /ready` (Postgres).
@@ -68,7 +68,7 @@ Required in the deployment's secrets/config: `DATABASE_URL`, `AUTH_SECRET_KEY`,
 `SECRETS_ENCRYPTION_KEYS`, `FRONTEND_URL` (https), `ADMIN_USERNAME` and
 `ADMIN_PASSWORD_HASH` (optionally `ADMIN_TOTP_SECRET`, and `ADMIN_HF_TOKEN` for the
 admin's Hub token), and at least one SSO pair
-(`INFOMANIAK_CLIENT_ID`/`SECRET` or `GITHUB_CLIENT_ID`/`SECRET`); recommended:
+(`GOOGLE_CLIENT_ID`/`SECRET` or `GITHUB_CLIENT_ID`/`SECRET`); recommended:
 `ADMIN_EMAILS`, `REDIS_URL`, `FORWARDED_ALLOW_IPS`. The Next image
 needs only `API_INTERNAL_URL` (the API's in-cluster URL).
 

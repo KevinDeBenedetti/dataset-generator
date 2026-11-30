@@ -1,5 +1,5 @@
 """Authentication routes: local email/password login, logout, current user, and
-single sign-on (Infomaniak, GitHub) — login, account linking and callback."""
+single sign-on (Google, GitHub) — login, account linking and callback."""
 
 import logging
 import time
@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from server.core.config import config
 from server.core.database import get_db
 from server.core.i18n import translate_message
-from server.auth import admin_secrets, hf_token
+from server.auth import admin_secrets
 from server.models.user import User
 from server.services.auth import (
     authenticate_user,
@@ -39,7 +39,6 @@ from server.services.sso import (
 from server.services.sso import get_provider as get_sso_provider
 from server.services.rate_limit import (
     admin_login_rate_limiter,
-    hf_login_rate_limiter,
     login_rate_limiter,
     refresh_rate_limiter,
     sso_rate_limiter,
@@ -177,83 +176,6 @@ def login(
     login_rate_limiter.reset(ip)
     user.last_login_at = datetime.now(timezone.utc)
     db.commit()
-    _set_session_cookies(response, db, user)
-    return UserResponse.from_user(user)
-
-
-class HfLoginRequest(BaseModel):
-    username: str = Field(..., min_length=1, max_length=96)
-    token: str = Field(..., min_length=1, max_length=hf_token.TOKEN_MAX_CHARS + 16)
-
-
-class SignInRefusal(BaseModel):
-    """Why a sign-in was refused: ``code`` for the login page, ``detail`` in
-    the request's language."""
-
-    code: str
-    detail: str
-
-
-def _refused(code: str, detail: str, status_code: int, **headers: str) -> JSONResponse:
-    return JSONResponse(
-        status_code=status_code,
-        content={"code": code, "detail": translate_message(detail)},
-        headers=headers or None,
-    )
-
-
-@router.post(
-    "/hf",
-    response_model=UserResponse,
-    responses={
-        401: {"model": SignInRefusal},
-        403: {"model": SignInRefusal},
-        429: {"model": SignInRefusal},
-        503: {"model": SignInRefusal},
-    },
-)
-def hf_login(
-    body: HfLoginRequest,
-    request: Request,
-    response: Response,
-    db: Session = Depends(get_db),
-) -> UserResponse | JSONResponse:
-    """Sign in with a Hugging Face username and token (auth/hf_token.py).
-
-    The token is checked with the Hub's ``whoami``: it must belong to that
-    username and be able to write to its namespace. The first sign-in creates
-    the account (if the sign-up policy allows it); the token is stored
-    encrypted, never returned. 10 failures a minute per IP or per username,
-    then 429.
-    """
-    ip = _client_ip(request)
-    user_key = "user:" + body.username.strip().lower()
-    wait = max(
-        hf_login_rate_limiter.retry_after(ip),
-        hf_login_rate_limiter.retry_after(user_key),
-    )
-    if wait > 0:
-        return _refused(
-            "rate_limited",
-            "Too many failed login attempts. Please try again later.",
-            status.HTTP_429_TOO_MANY_REQUESTS,
-            **{"Retry-After": str(int(wait) + 1)},
-        )
-    try:
-        user = hf_token.sign_in(db, body.username, body.token, ip=ip)
-    except hf_token.HubUnavailable:
-        return _refused(
-            "hub_unavailable",
-            "Hugging Face could not be reached. Try again in a moment.",
-            status.HTTP_503_SERVICE_UNAVAILABLE,
-        )
-    except hf_token.SignInRefused as exc:
-        hf_login_rate_limiter.register_failure(ip)
-        hf_login_rate_limiter.register_failure(user_key)
-        audit.record(db, "user.login.hf_refused", ip=ip, detail={"code": exc.code})
-        return _refused(exc.code, exc.message, exc.status)
-    hf_login_rate_limiter.reset(ip)
-    hf_login_rate_limiter.reset(user_key)
     _set_session_cookies(response, db, user)
     return UserResponse.from_user(user)
 
@@ -483,19 +405,6 @@ async def _start(request: Request, provider: SsoProvider) -> Response:
     )
     client = get_client(provider)
     return await client.authorize_redirect(request, provider.redirect_uri())
-
-
-# The Infomaniak routes registered before GitHub existed — kept so an already
-# configured redirect URI (/auth/oidc/callback) keeps working. Declared before the
-# /{provider_name}/… routes, which would otherwise capture "oidc".
-@router.get("/oidc/login", include_in_schema=False)
-async def oidc_login(request: Request):
-    return await sso_login("infomaniak", request)
-
-
-@router.get("/oidc/callback", include_in_schema=False)
-async def oidc_callback(request: Request, db: Session = Depends(get_db)):
-    return await sso_callback("infomaniak", request, db)
 
 
 @router.get("/{provider_name}/login")

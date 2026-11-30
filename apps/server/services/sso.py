@@ -1,13 +1,13 @@
-"""Single sign-on providers: Infomaniak (OpenID Connect) and GitHub (OAuth 2).
+"""Single sign-on providers: Google (OpenID Connect) and GitHub (OAuth 2).
 
 Each provider is an Authlib Starlette client, registered lazily (the module
 imports cleanly with SSO off) with PKCE (``S256``). A provider turns the token
 it receives at the callback into an :class:`ExternalIdentity`; what happens next
 (link, sign-up, refusal) is decided by ``services/identities.py``.
 
-* **Infomaniak** — OIDC discovery; Authlib checks the ID token, its nonce and
-  the state. ``sub`` is the subject; the email counts only with
-  ``email_verified``.
+* **Google** — OIDC discovery; Authlib checks the ID token, its nonce and the
+  state. ``sub`` is the subject (never the email, which can change); the email
+  counts only with ``email_verified``.
 * **GitHub** — plain OAuth 2 (no ID token): the subject is the numeric user id
   from ``/user`` (never the login, which can be renamed and re-registered), and
   the email is the **primary and verified** one from ``/user/emails``.
@@ -48,13 +48,13 @@ def _truthy(value: object) -> bool:
     return str(value).strip().lower() in ("true", "1")
 
 
-async def _infomaniak_identity(client: Any, token: Dict[str, Any]) -> ExternalIdentity:
+async def _google_identity(client: Any, token: Dict[str, Any]) -> ExternalIdentity:
     info = token.get("userinfo") or {}
     sub = str(info.get("sub") or "").strip()
     if not sub:
         raise SsoError("no_subject", "The provider did not identify the account")
     return ExternalIdentity(
-        provider="infomaniak",
+        provider="google",
         subject=sub,
         email=str(info.get("email") or "").strip().lower(),
         email_verified=_truthy(info.get("email_verified")),
@@ -91,16 +91,17 @@ class SsoProvider:
     identity: Callable[[Any, Dict[str, Any]], Awaitable[ExternalIdentity]]
 
 
-def _register_infomaniak(oauth: OAuth) -> None:
+GOOGLE_METADATA_URL = "https://accounts.google.com/.well-known/openid-configuration"
+
+
+def _register_google(oauth: OAuth) -> None:
     oauth.register(
-        name="infomaniak",
-        client_id=config.infomaniak_client_id,
-        client_secret=config.infomaniak_client_secret,
-        server_metadata_url=(
-            config.infomaniak_issuer.rstrip("/") + "/.well-known/openid-configuration"
-        ),
+        name="google",
+        client_id=config.google_client_id,
+        client_secret=config.google_client_secret,
+        server_metadata_url=GOOGLE_METADATA_URL,
         client_kwargs={
-            "scope": config.infomaniak_scopes,
+            "scope": "openid email profile",
             "code_challenge_method": "S256",
         },
     )
@@ -122,17 +123,15 @@ def _register_github(oauth: OAuth) -> None:
 
 
 PROVIDERS: Dict[str, SsoProvider] = {
-    "infomaniak": SsoProvider(
-        name="infomaniak",
-        label="Infomaniak",
+    "google": SsoProvider(
+        name="google",
+        label="Google",
         configured=lambda: bool(
-            config.infomaniak_issuer
-            and config.infomaniak_client_id
-            and config.infomaniak_client_secret
+            config.google_client_id and config.google_client_secret
         ),
-        redirect_uri=lambda: config.infomaniak_redirect_uri,
-        register=_register_infomaniak,
-        identity=_infomaniak_identity,
+        redirect_uri=lambda: config.google_redirect_uri,
+        register=_register_google,
+        identity=_google_identity,
     ),
     "github": SsoProvider(
         name="github",
