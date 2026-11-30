@@ -4,6 +4,13 @@ title: "2. Users sign in with a Hugging Face token, the admin from deployment se
 
 # 2. Users sign in with a Hugging Face token, the admin from deployment secrets
 
+::: warning Partly superseded
+Users no longer sign in with a token: they sign in with Google or GitHub,
+and the token is a Settings secret they publish with
+([#348](https://github.com/KevinDeBenedetti/dataset-generator/issues/348)). The
+admin's sign-in from deployment secrets stands.
+:::
+
 ## Context
 
 Every user publishes to the Hub with their own Hugging Face token, so the app

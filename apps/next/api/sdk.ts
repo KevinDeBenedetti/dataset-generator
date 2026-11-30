@@ -4,7 +4,7 @@
 // these higher-level helpers (which unwrap responses, flatten errors and add the
 // SSE streaming endpoint) live here, in a file the generator never touches.
 import { client } from './gen/client.gen'
-import { ApiError, apiError, errorStatus, getErrorMessage, SignInError } from './errors'
+import { ApiError, apiError, errorStatus, getErrorMessage } from './errors'
 import { fetchWithRefresh, needsNoRefresh, tryRefreshSession } from './refresh'
 
 // Callers import the error type from here, with the rest of the client.
@@ -949,25 +949,6 @@ export async function login(email: string, password: string): Promise<AuthUser> 
   return response.data as unknown as AuthUser
 }
 
-// A user's sign-in with their Hugging Face username and token (POST /auth/hf).
-// A refusal carries the API's reason code (token_read_only, signup_closed…).
-export async function hfLogin(username: string, token: string): Promise<AuthUser> {
-  const response = await client.post<AuthUser>({
-    url: '/auth/hf',
-    body: { username, token },
-    headers: { 'Content-Type': 'application/json' },
-  })
-  if (response.error) {
-    const body = response.error as { code?: unknown }
-    throw new SignInError(
-      getErrorMessage(response.error, 'Sign-in failed'),
-      response.response?.status,
-      typeof body?.code === 'string' ? body.code : undefined,
-    )
-  }
-  return response.data as unknown as AuthUser
-}
-
 // The admin's sign-in, against the deployment's secrets (POST /auth/admin/login).
 export async function adminLogin(
   username: string,
@@ -1100,7 +1081,7 @@ export async function publishJobRun(runId: string, selection: DraftSelection): P
 }
 
 // Absolute URL the browser navigates to in order to sign in with a provider
-// ("infomaniak", "github"), or — while signed in — to link it to the account.
+// ("google", "github"), or — while signed in — to link it to the account.
 // `from` is the app path a sign-in lands on (the server checks it again).
 export function ssoUrl(
   provider: string,

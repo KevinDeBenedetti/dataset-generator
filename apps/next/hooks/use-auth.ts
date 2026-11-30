@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import {
   adminLogin,
-  hfLogin,
   getAuthProviders,
   getCurrentUser,
   getIdentities,
@@ -56,21 +55,6 @@ export function useLogin() {
   return useMutation({
     mutationFn: ({ email, password }: { email: string; password: string }) =>
       login(email, password),
-    onSuccess: (user) => {
-      queryClient.setQueryData(CURRENT_USER_QUERY_KEY, user)
-      router.replace(postLoginRedirect())
-      router.refresh()
-    },
-  })
-}
-
-export function useHfLogin() {
-  const queryClient = useQueryClient()
-  const router = useRouter()
-
-  return useMutation({
-    mutationFn: ({ username, token }: { username: string; token: string }) =>
-      hfLogin(username, token),
     onSuccess: (user) => {
       queryClient.setQueryData(CURRENT_USER_QUERY_KEY, user)
       router.replace(postLoginRedirect())

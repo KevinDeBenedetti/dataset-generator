@@ -232,7 +232,7 @@ def test_identities_list_and_unlink_rules(alice, bob, client_for, test_db):
     test_db.add_all(
         [
             Identity(id="gh-a", user_id=alice.id, provider="github", subject="1"),
-            Identity(id="ik-a", user_id=alice.id, provider="infomaniak", subject="2"),
+            Identity(id="gg-a", user_id=alice.id, provider="google", subject="2"),
             Identity(id="gh-b", user_id=bob.id, provider="github", subject="3"),
         ]
     )
@@ -240,7 +240,7 @@ def test_identities_list_and_unlink_rules(alice, bob, client_for, test_db):
     a = client_for(alice, real_credentials=True)
 
     body = a.get("/me/identities").json()
-    assert sorted(i["provider"] for i in body["identities"]) == ["github", "infomaniak"]
+    assert sorted(i["provider"] for i in body["identities"]) == ["github", "google"]
     assert body["has_password"] is True and body["locked_admin"] is False
 
     assert a.delete("/me/identities/gh-b").status_code == 404  # Bob's

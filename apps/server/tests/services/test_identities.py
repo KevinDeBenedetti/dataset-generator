@@ -23,14 +23,14 @@ def gh(subject="42", email="dev@example.com", verified=True, username="dev"):
 
 
 def ik(subject="ik-1", email="dev@example.com", verified=True):
-    return ExternalIdentity("infomaniak", subject, email, verified)
+    return ExternalIdentity("google", subject, email, verified)
 
 
 @pytest.fixture(autouse=True)
 def _policy(monkeypatch):
     monkeypatch.setattr(config, "allow_signup", True)
     monkeypatch.setattr(config, "admin_emails_raw", "")
-    monkeypatch.setattr(config, "sso_trusted_email_providers_raw", "infomaniak,github")
+    monkeypatch.setattr(config, "sso_trusted_email_providers_raw", "google,github")
 
 
 def _actions(db):
@@ -83,7 +83,7 @@ def test_an_unverified_email_never_takes_over_an_account(test_db, make):
 
 
 def test_an_untrusted_provider_needs_an_explicit_link(test_db, monkeypatch):
-    monkeypatch.setattr(config, "sso_trusted_email_providers_raw", "infomaniak")
+    monkeypatch.setattr(config, "sso_trusted_email_providers_raw", "google")
     create_user(test_db, email="dev@example.com", password="pw12345")
 
     with pytest.raises(LoginRefused) as refused:
@@ -178,7 +178,7 @@ def test_the_last_way_to_sign_in_cannot_be_unlinked(test_db, monkeypatch):
 
     resolve_login(test_db, ik(email="dev@example.com"), link_to=user)
     unlink_identity(test_db, user, only["id"])
-    assert [i["provider"] for i in list_identities(test_db, user)] == ["infomaniak"]
+    assert [i["provider"] for i in list_identities(test_db, user)] == ["google"]
     assert "identity.unlinked" in _actions(test_db)
 
 

@@ -207,11 +207,9 @@ class Config:
     )
 
     # --- Sign-in ------------------------------------------------------------
-    infomaniak_client_id: str = field(
-        default_factory=lambda: _env("INFOMANIAK_CLIENT_ID", "")
-    )
-    infomaniak_client_secret: str = field(
-        default_factory=lambda: _env("INFOMANIAK_CLIENT_SECRET", "")
+    google_client_id: str = field(default_factory=lambda: _env("GOOGLE_CLIENT_ID", ""))
+    google_client_secret: str = field(
+        default_factory=lambda: _env("GOOGLE_CLIENT_SECRET", "")
     )
     github_client_id: str = field(default_factory=lambda: _env("GITHUB_CLIENT_ID", ""))
     github_client_secret: str = field(
@@ -219,10 +217,8 @@ class Config:
     )
     # Callbacks registered with each provider: <API_PUBLIC_URL>/auth/<provider>/callback
     # (filled in __post_init__).
-    infomaniak_redirect_uri: str = ""
+    google_redirect_uri: str = ""
     github_redirect_uri: str = ""
-    infomaniak_issuer: str = "https://login.infomaniak.com"
-    infomaniak_scopes: str = "openid email profile"
     # Email + password sign-in: on in development, off in production unless
     # asked for (a deployment without SSO).
     enable_local_login: bool = field(
@@ -249,7 +245,7 @@ class Config:
     # sign-in, locked in the backoffice) and receive the pre-multi-user data.
     admin_emails_raw: str = field(default_factory=lambda: _env("ADMIN_EMAILS", ""))
     # Providers whose *verified* email may attach a sign-in to an existing account.
-    sso_trusted_email_providers_raw: str = "infomaniak,github"
+    sso_trusted_email_providers_raw: str = "google,github"
     # Defaults of the backoffice platform switches (services/platform.py).
     # Sign-up starts closed outside development: on a public deployment a
     # first SSO sign-in must not create an account until an admin opens it
@@ -555,12 +551,12 @@ class Config:
                 parse_ring(self.secrets_encryption_keys_raw)
             except CryptoError as exc:
                 problems.append(f"SECRETS_ENCRYPTION_KEYS is invalid: {exc}")
-        sso = (self.infomaniak_client_id and self.infomaniak_client_secret) or (
+        sso = (self.google_client_id and self.google_client_secret) or (
             self.github_client_id and self.github_client_secret
         )
         if not sso and not self.enable_local_login:
             problems.append(
-                "No sign-in method: set INFOMANIAK_CLIENT_ID/SECRET or "
+                "No sign-in method: set GOOGLE_CLIENT_ID/SECRET or "
                 "GITHUB_CLIENT_ID/SECRET (or ENABLE_LOCAL_LOGIN=true)"
             )
         problems += _admin_problems(self)
@@ -632,8 +628,8 @@ class Config:
 
     def __post_init__(self):
         api = self.public_api_url
-        self.infomaniak_redirect_uri = (
-            self.infomaniak_redirect_uri or f"{api}/auth/infomaniak/callback"
+        self.google_redirect_uri = (
+            self.google_redirect_uri or f"{api}/auth/google/callback"
         )
         self.github_redirect_uri = (
             self.github_redirect_uri or f"{api}/auth/github/callback"

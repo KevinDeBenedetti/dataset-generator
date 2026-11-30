@@ -43,11 +43,12 @@ make dev     # builds if needed, starts, and streams logs (Ctrl-C stops it)
 when dependencies change, and source edits hot-reload without a rebuild — so the
 same command works on the first run and every day after.
 
-Sign in with your Hugging Face username and a write token
-(<https://huggingface.co/settings/tokens/new?preset=write>): the first sign-in
-creates your account. Or sign in with a development account, seeded at startup: `admin@example.com` /
-`admin1234` or `user@example.com` / `user1234` (see
-[Configuration](./configuration.md) to change the passwords).
+Sign in with Google or GitHub once their client ids and secrets are in
+`.env` (the first sign-in creates your account), or with a development account,
+seeded at startup: `admin@example.com` / `admin1234` or `user@example.com` /
+`user1234` (see [Configuration](./configuration.md) to change the passwords).
+To publish, add a Hugging Face write token
+(<https://huggingface.co/settings/tokens/new?preset=write>) in **Settings**.
 
 Services started by Docker Compose:
 

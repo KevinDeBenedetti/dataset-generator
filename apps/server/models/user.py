@@ -22,7 +22,8 @@ class AuthProvider:
 
     LOCAL = "local"  # email + password
     OIDC = "oidc"  # Infomaniak OIDC (accounts created before identities existed)
-    INFOMANIAK = "infomaniak"
+    INFOMANIAK = "infomaniak"  # retired: its accounts sign in again by email
+    GOOGLE = "google"
     GITHUB = "github"
     SYSTEM = "system"  # the inactive owner of pre-multi-user data (see below)
     SECRETS = "secrets"  # the admin, signed in from deployment secrets only

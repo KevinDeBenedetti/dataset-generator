@@ -103,25 +103,6 @@
     "password": "Password",
     "failed": "Login failed",
     "submit": "Sign in",
-    "hf": {
-      "username": "Hugging Face username",
-      "token": "Hugging Face access token",
-      "tokenHelp": "The app checks it with Hugging Face, keeps it encrypted, and publishes your datasets with it. It needs write access.",
-      "createToken": "Create a write token",
-      "submit": "Sign in with my token",
-      "errors": {
-        "token_malformed": "This doesn't look like a Hugging Face token (they start with hf_).",
-        "token_invalid": "Hugging Face rejected this token: it may have been revoked.",
-        "token_other_account": "This token belongs to another account.",
-        "token_read_only": "This token can't write to your account.",
-        "signup_closed": "New accounts are not open at the moment.",
-        "account_disabled": "This account is disabled.",
-        "hub_unavailable": "Hugging Face could not be reached. Try again in a moment.",
-        "rate_limited": "Too many failed attempts. Try again in a minute.",
-        "signup_not_member": "Sign-up is limited to members of certain Hugging Face organisations.",
-        "signup_orgs_hidden": "Your token doesn't show your organisations: give it the permission to read your organisation memberships, then retry."
-      }
-    },
     "errors": {
       "signup_closed": "New accounts are not open at the moment.",
       "domain_not_allowed": "Accounts are limited to certain email domains.",

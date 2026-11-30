@@ -48,88 +48,6 @@
         }
       }
     },
-    "/auth/hf": {
-      "post": {
-        "tags": [
-          "auth"
-        ],
-        "summary": "Hf Login",
-        "description": "Sign in with a Hugging Face username and token (auth/hf_token.py).\n\nThe token is checked with the Hub's ``whoami``: it must belong to that\nusername and be able to write to its namespace. The first sign-in creates\nthe account (if the sign-up policy allows it); the token is stored\nencrypted, never returned. 10 failures a minute per IP or per username,\nthen 429.",
-        "operationId": "hf_login_auth_hf_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/HfLoginRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInRefusal"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInRefusal"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Too Many Requests",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInRefusal"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SignInRefusal"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/auth/admin/login": {
       "post": {
         "tags": [
@@ -8870,28 +8788,6 @@
         "type": "object",
         "title": "HTTPValidationError"
       },
-      "HfLoginRequest": {
-        "properties": {
-          "username": {
-            "type": "string",
-            "maxLength": 96,
-            "minLength": 1,
-            "title": "Username"
-          },
-          "token": {
-            "type": "string",
-            "maxLength": 216,
-            "minLength": 1,
-            "title": "Token"
-          }
-        },
-        "type": "object",
-        "required": [
-          "username",
-          "token"
-        ],
-        "title": "HfLoginRequest"
-      },
       "HubBooleanCounts": {
         "properties": {
           "true": {
@@ -13527,25 +13423,6 @@
           "settings"
         ],
         "title": "SettingsUpdate"
-      },
-      "SignInRefusal": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "detail": {
-            "type": "string",
-            "title": "Detail"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "detail"
-        ],
-        "title": "SignInRefusal",
-        "description": "Why a sign-in was refused: ``code`` for the login page, ``detail`` in\nthe request's language."
       },
       "SimilarityAnalysisResponse": {
         "properties": {
