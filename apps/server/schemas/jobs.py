@@ -69,9 +69,8 @@ class JobScheduleIn(BaseModel):
     at_minute: int = Field(0, ge=0, le=59, description="Minute of a scheduled run")
     publish: bool = Field(
         True,
-        description="A scheduled run publishes: what passes the checks for a Q&A "
-        "job (the rest waits as a draft), the corpus for the knowledge corpus; "
-        "off: it stops at a draft, or builds without publishing",
+        description="A scheduled run publishes what passes the checks (the rest "
+        "waits as a draft); off: it stops at a draft",
     )
 
 

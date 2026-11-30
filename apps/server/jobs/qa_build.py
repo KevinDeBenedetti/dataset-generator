@@ -1,7 +1,7 @@
 """The incremental Q&A build, and what every Q&A job shares.
 
-A Q&A job (the GitHub Q&A, jobs/qa_dataset.py; the resume Q&A,
-jobs/resume_qa.py) makes the next version of a dataset from the published one.
+A Q&A job (the resume Q&A, jobs/resume_qa.py; a recipe's LLM Q&A,
+generators/qa_llm.py) makes the next version of a dataset from the published one.
 This module holds what that takes, whatever the pairs are about:
 
 * the pairs and the dataset (:class:`QAPair`, :class:`QADataset`), cleaning,
@@ -22,6 +22,7 @@ import json
 import logging
 import re
 import unicodedata
+import uuid
 from dataclasses import dataclass, field, replace
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Sequence, Set, Tuple
 
@@ -37,10 +38,6 @@ from server.services.hub_repo import (
     open_repo,
 )
 
-from server.jobs.github_snapshot import (
-    deterministic_id,
-    gather_limited,
-)
 from server.services.providers import (
     CompletionRequest as ProviderRequest,
     ProviderError,
@@ -61,6 +58,26 @@ from server.services.semantic import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def deterministic_id(key: str) -> str:
+    """UUIDv5 (URL namespace) over an identity key.
+
+    Must stay byte-identical to the Go/TS implementations: the consumer upserts
+    by id, so a divergence silently duplicates the whole corpus on next ingest.
+    """
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, key))
+
+
+async def gather_limited(limit: int, coros) -> list:
+    """``asyncio.gather`` with at most ``limit`` coroutines in flight, in order."""
+    semaphore = asyncio.Semaphore(limit)
+
+    async def run(coro):
+        async with semaphore:
+            return await coro
+
+    return await asyncio.gather(*(run(c) for c in coros))
 
 
 # Targeted generation (see guidance): how many existing questions a prompt
@@ -414,7 +431,7 @@ class QADataset:
     pairs: List[QAPair]
     dropped: int
     errors: List[str]
-    # Incremental-run accounting (see build_qa_dataset).
+    # Incremental-run accounting (see build).
     kept: int = 0
     new: int = 0
     semantic_duplicates: int = 0

@@ -100,18 +100,6 @@ curl -X POST http://localhost:8020/dataset/generate/url \
 
 The response's `draft_run_id` is the draft to review.
 
-To build a dataset from chosen GitHub repos, README and `docs/` files, use a
-recipe on the **GitHub** page: see [GitHub datasets](./github.md).
-
-Datasets built from your whole GitHub account — your profile and repos, the
-knowledge corpus — are **jobs** (`apps/server/jobs/registry.py`), started on
-demand from the same page. There, **GitHub personal Q&A** works in three
-steps: *Generate draft* runs in the background (progress shown, you can leave
-the page), you review the new pairs and those held out for review, then
-*Publish to Hugging Face* pushes exactly that draft to the Q&A dataset repo
-saved in **Settings** — nothing is regenerated. API: `POST /jobs/{id}/run`,
-`GET /jobs/runs/{run_id}`, `POST /jobs/runs/{run_id}/publish`.
-
 Each page/document goes through the same pipeline: read/transcribe → clean →
 QA generation → deduplication → save (a new version of the draft).
 
@@ -171,8 +159,6 @@ Images built before this start-up install don't have it: run
 
 - [Datasets on Hugging Face](./datasets.md) — browsing, statistics and versions
   of the published datasets
-- [GitHub datasets](./github.md) — your whole account, or a recipe choosing the
-  GitHub sources of a dataset
 - [Reactive Resume](./resume.md) — your resumes, listed and read as text
   (admins)
 - [Vector collections](./collections.md) — embedding a split into Qdrant,

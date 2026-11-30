@@ -1,14 +1,4 @@
-.job-source-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.job-source-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
+/* A run's progress and errors (the Resume page's dataset card). */
 .job-config-hint {
   color: var(--destructive);
 }
@@ -24,29 +14,6 @@
   flex-direction: column;
   gap: 2px;
 }
-.job-result {
-  border-top: 1px solid var(--border);
-  padding-top: 12px;
-  margin-top: 4px;
-}
-.job-result a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  text-decoration: underline;
-}
-.job-metrics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-  font-size: 13px;
-}
-.job-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
-}
 .job-progress {
   height: 6px;
   border-radius: 99px;
@@ -61,54 +28,4 @@
 .job-errors summary {
   cursor: pointer;
   margin-top: 8px;
-}
-.draft-section {
-  margin-bottom: 12px;
-}
-.draft-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  margin-bottom: 6px;
-}
-.draft-list {
-  max-height: 360px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 9px;
-}
-.draft-row {
-  display: flex;
-  gap: 10px;
-  align-items: flex-start;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-}
-.draft-row:last-child {
-  border-bottom: none;
-}
-.draft-row input {
-  margin-top: 3px;
-  flex: none;
-}
-.draft-row.off .draft-q,
-.draft-row.off .draft-a {
-  opacity: 0.5;
-}
-.draft-q {
-  font-weight: 500;
-  font-size: 13.5px;
-}
-.draft-a {
-  font-size: 13px;
-  color: var(--muted-foreground);
-  margin-top: 2px;
-}
-.draft-meta {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 12px;
-  margin-top: 4px;
 }

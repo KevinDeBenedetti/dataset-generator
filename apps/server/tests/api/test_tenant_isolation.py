@@ -13,7 +13,6 @@ from sqlalchemy.orm import Session
 
 from server.main import create_app
 from server.models.data_source import DataSource, Recipe
-from server.models.dataset_recipe import DatasetRecipe
 from server.models.job_run import JobRun
 from server.models.user import User, UserRole
 from server.models.vector_collection import VectorCollection
@@ -71,19 +70,10 @@ def bobs_data(bob, test_db, datasets_db):
     test_db.add(
         JobRun(
             id=RUN_ID,
-            job_id="github-personal",
+            job_id="resume-qa",
             owner_id=bob.id,
             status="succeeded",
             options={},
-        )
-    )
-    test_db.add(
-        DatasetRecipe(
-            id=RECIPE_ID,
-            owner_id=bob.id,
-            name=SECRET,
-            target_repo="bob/qa",
-            sources=[{"repo": "bobs-repo", "readme": True, "docs": None}],
         )
     )
     test_db.add(
@@ -163,15 +153,6 @@ _RESOURCE_ROUTES = {
     ("GET", "/jobs/runs/{run_id}/checks"): {},
     ("POST", "/jobs/runs/{run_id}/publish"): {"json": {}},
     ("POST", "/jobs/runs/{run_id}/cancel"): {},
-    ("GET", "/github/recipes/{recipe_id}"): {},
-    ("PUT", "/github/recipes/{recipe_id}"): {
-        "json": {"name": "mine", "target_repo": "alice/qa"}
-    },
-    ("DELETE", "/github/recipes/{recipe_id}"): {},
-    ("POST", "/github/recipes/{recipe_id}/run"): {"json": {}},
-    ("GET", "/github/recipes/{recipe_id}/schedule"): {},
-    ("PUT", "/github/recipes/{recipe_id}/schedule"): {"json": {"every": "day"}},
-    ("DELETE", "/github/recipes/{recipe_id}/schedule"): {},
     ("GET", "/collections/{collection_id}"): {},
     ("POST", "/collections/{collection_id}/build"): {"json": {}},
     ("DELETE", "/collections/{collection_id}"): {},
@@ -218,13 +199,7 @@ _NOT_RESOURCE_ROUTES = {
     ("GET", "/hub/datasets/{owner}/{name}/compare"),
     # GitHub browse: public data of the GitHub account saved in the caller's own
     # Settings, read from GitHub on every call — nothing stored per user.
-    ("GET", "/github/profile"),
-    ("GET", "/github/repos"),
-    ("GET", "/github/repos/{owner}/{repo}"),
-    ("GET", "/github/repos/{owner}/{repo}/doc"),
     # Your own recipes: the list and a new one are the caller's by construction.
-    ("GET", "/github/recipes"),
-    ("POST", "/github/recipes"),
     # A whole-account job's schedule is keyed by the caller and the job.
     ("GET", "/jobs/{job_id}/schedule"),
     ("PUT", "/jobs/{job_id}/schedule"),
@@ -365,9 +340,6 @@ def test_nothing_of_bob_changed_after_alice_tried_everything(
     assert detail is not None
     assert [d["name"] for d in list_datasets_view(bob.id)] == [SECRET]
     assert list_datasets_view(alice.id) == []
-    recipe = test_db.get(DatasetRecipe, RECIPE_ID)
-    assert recipe is not None and recipe.name == SECRET
-    assert recipe.target_repo == "bob/qa"
     source = test_db.get(DataSource, SOURCE_ID)
     assert source is not None and source.name == SECRET
     new_recipe = test_db.get(Recipe, RECIPE_ID)

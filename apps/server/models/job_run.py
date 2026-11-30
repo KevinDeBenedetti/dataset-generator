@@ -13,7 +13,7 @@ class JobRun(Base):
 
     The row *is* the queue entry: the API inserts it ``queued``, a worker
     (``python -m server.worker``) claims it, runs it and records the outcome;
-    the page polls the row. A job that produces a draft (github-personal) keeps
+    the page polls the row. A job that produces a draft (resume-qa) keeps
     it in ``draft`` until the user reviews and publishes it — the draft is
     published as-is, never regenerated.
 

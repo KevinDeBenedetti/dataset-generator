@@ -29,7 +29,7 @@ interface SettingDef {
 }
 
 interface Group {
-  id: 'endpoint' | 'huggingFace' | 'github'
+  id: 'endpoint' | 'huggingFace'
   secrets: SecretDef[]
   settings: SettingDef[]
 }
@@ -43,16 +43,7 @@ const GROUPS: Group[] = [
   {
     id: 'huggingFace',
     secrets: [{ kind: 'hf_token', placeholder: 'hf_…' }],
-    settings: [
-      { key: 'hf_namespace' },
-      { key: 'hf_qa_repo', placeholder: 'github-qa' },
-      { key: 'hf_corpus_repo', placeholder: 'github-corpus' },
-    ],
-  },
-  {
-    id: 'github',
-    secrets: [{ kind: 'github_token', placeholder: 'github_pat_…' }],
-    settings: [{ key: 'github_username', placeholder: 'octocat' }],
+    settings: [{ key: 'hf_namespace' }],
   },
 ]
 

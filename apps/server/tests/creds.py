@@ -21,10 +21,6 @@ def make_creds(**values: Any) -> Credentials:
 FULL = make_creds(
     openai_api_key="test-openai-key",
     hf_token="hf_test_token",
-    github_token="ghp_testtoken",
-    github_username="kevin",
-    hf_qa_repo="kevin/github-qa",
-    hf_corpus_repo="kevin/corpus",
     base_url_trusted=True,
 )
 NONE = Credentials()

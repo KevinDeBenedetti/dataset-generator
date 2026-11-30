@@ -1,5 +1,5 @@
 import '../datasets/hub.css'
-import '../github/github.css'
+import '../qa-layout.css'
 import './resume.css'
 import { ResumePage } from '@/components/resume/resume-page'
 

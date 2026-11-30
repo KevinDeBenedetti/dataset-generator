@@ -232,7 +232,10 @@ def test_the_last_two_server_messages_have_french():
 def test_several_missing_labels_are_joined_in_the_readers_language():
     from server.core.i18n import translate_message
 
-    text = "your GitHub username or your Hugging Face token is required to run openai:x"
+    text = (
+        "your Hugging Face token or your API key (and endpoint) is required "
+        "to run openai:x"
+    )
     assert str(translate_message(text, "fr")).startswith(
-        "votre nom d'utilisateur GitHub ou votre jeton Hugging Face est requis"
+        "votre jeton Hugging Face ou votre clé d'API (et son endpoint) est requis"
     )

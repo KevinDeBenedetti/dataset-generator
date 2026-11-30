@@ -67,16 +67,8 @@ import type {
   CollectionsOut,
   DraftChecks,
   DraftsOut,
-  GitHubDocContent,
-  GitHubProfileOut,
-  GitHubRepoDetail,
-  GitHubReposOut,
-  RecipeIn,
-  RecipeOut,
-  RecipeRunRequest,
   RecipeScheduleIn,
   RecipeScheduleOut,
-  RecipesOut,
   HubCommits,
   HubCompare,
   HubDatasetDetail,
@@ -94,10 +86,7 @@ import type {
   QaListResponse,
   QaAgentTestRequest,
   QaAgentTestResponse,
-  JobInfo,
   JobRunOut,
-  JobScheduleIn,
-  JobScheduleOut,
   ModelsResponse,
   ModelTestResponse,
   ResumeDatasetIn,
@@ -662,9 +651,7 @@ export function getHubCompare(repo: HubRepoRef, query: HubCompareQuery): Promise
   return hubGet(hubPath(repo, `/compare${params}`), 'Failed to compare the versions')
 }
 
-// ── GitHub browse (/github/*) and dataset recipes (/github/recipes) ─────────────────
-// What a GitHub-fed dataset is made of: your public GitHub data, and the
-// recipes that pick from it and name the Hugging Face repo they publish to.
+// ── Reactive Resume (/resumes) ───────────────────────────────────────────────
 
 async function apiSend<T>(
   method: 'POST' | 'PUT' | 'DELETE',
@@ -686,26 +673,6 @@ async function apiSend<T>(
     throw apiError(response, fallback)
   }
   return response.data as unknown as T
-}
-
-function githubPath(owner: string, repo: string, suffix = ''): string {
-  return `/github/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}${suffix}`
-}
-
-export function getGitHubProfile(): Promise<GitHubProfileOut> {
-  return hubGet('/github/profile', 'Failed to read your GitHub account')
-}
-
-export function getGitHubRepos(): Promise<GitHubReposOut> {
-  return hubGet('/github/repos', 'Failed to list your GitHub repos')
-}
-
-export function getGitHubRepo(owner: string, repo: string): Promise<GitHubRepoDetail> {
-  return hubGet(githubPath(owner, repo), 'Failed to read the repo')
-}
-
-export function getGitHubDoc(owner: string, repo: string, path: string): Promise<GitHubDocContent> {
-  return hubGet(githubPath(owner, repo, `/doc${toQuery({ path })}`), 'Failed to read the file')
 }
 
 // Reactive Resume (admins only): the resumes the server's API key can read.
@@ -747,67 +714,6 @@ export function deleteResumeDataset(id: string): Promise<void> {
 // Queues a generation with the saved settings; it stops at a draft to review.
 export function runResumeDataset(id: string, body: ResumeRunRequest): Promise<JobRunOut> {
   return apiSend('POST', resumeDatasetPath(id, '/run'), body, 'Failed to start the generation')
-}
-
-export function getRecipes(): Promise<RecipesOut> {
-  return hubGet('/github/recipes', 'Failed to list your recipes')
-}
-
-export function createRecipe(recipe: RecipeIn): Promise<RecipeOut> {
-  return apiSend('POST', '/github/recipes', recipe, 'Failed to create the recipe')
-}
-
-export function updateRecipe(id: string, recipe: RecipeIn): Promise<RecipeOut> {
-  return apiSend(
-    'PUT',
-    `/github/recipes/${encodeURIComponent(id)}`,
-    recipe,
-    'Failed to save the recipe',
-  )
-}
-
-export function deleteRecipe(id: string): Promise<void> {
-  return apiSend(
-    'DELETE',
-    `/github/recipes/${encodeURIComponent(id)}`,
-    undefined,
-    'Failed to delete the recipe',
-  )
-}
-
-const recipeSchedulePath = (id: string) => `/github/recipes/${encodeURIComponent(id)}/schedule`
-
-/** The recipe's schedule, or null when it has none (404). */
-export async function getRecipeSchedule(id: string): Promise<RecipeScheduleOut | null> {
-  try {
-    return await hubGet<RecipeScheduleOut>(
-      recipeSchedulePath(id),
-      "Failed to read the recipe's schedule",
-    )
-  } catch (error) {
-    if (errorStatus(error) === 404) return null
-    throw error
-  }
-}
-
-export function saveRecipeSchedule(
-  id: string,
-  schedule: RecipeScheduleIn,
-): Promise<RecipeScheduleOut> {
-  return apiSend('PUT', recipeSchedulePath(id), schedule, 'Failed to save the schedule')
-}
-
-export function deleteRecipeSchedule(id: string): Promise<void> {
-  return apiSend('DELETE', recipeSchedulePath(id), undefined, 'Failed to remove the schedule')
-}
-
-export function runRecipe(id: string, request: RecipeRunRequest = {}): Promise<JobRunOut> {
-  return apiSend(
-    'POST',
-    `/github/recipes/${encodeURIComponent(id)}/run`,
-    request,
-    'Failed to start the generation',
-  )
 }
 
 // ── Vector collections (/collections) ────────────────────────────────────────
@@ -989,54 +895,7 @@ export async function getCurrentUser(): Promise<AuthUser | null> {
   return response.data as unknown as AuthUser
 }
 
-// Dataset job catalogue (server/jobs/registry.py): the whole-account jobs of
-// the GitHub page, run on demand. Each job serves the JSON schema of its
-// options, which its card renders.
-export async function getJobs(): Promise<JobInfo[]> {
-  const response = await client.get<{ jobs: JobInfo[] }>({ url: '/jobs' })
-  if (response.error) {
-    throw apiError(response, 'Failed to fetch the jobs')
-  }
-  return (response.data as unknown as { jobs: JobInfo[] }).jobs
-}
-
-// Starts a run in the background (202) — poll getJobRun for its progress.
-const jobSchedulePath = (jobId: string) => `/jobs/${encodeURIComponent(jobId)}/schedule`
-
-/** A whole-account job's schedule, or null when it has none (404). */
-export async function getJobSchedule(jobId: string): Promise<JobScheduleOut | null> {
-  try {
-    return await hubGet<JobScheduleOut>(jobSchedulePath(jobId), "Failed to read the job's schedule")
-  } catch (error) {
-    if (errorStatus(error) === 404) return null
-    throw error
-  }
-}
-
-export function saveJobSchedule(jobId: string, schedule: JobScheduleIn): Promise<JobScheduleOut> {
-  return apiSend('PUT', jobSchedulePath(jobId), schedule, 'Failed to save the schedule')
-}
-
-export function deleteJobSchedule(jobId: string): Promise<void> {
-  return apiSend('DELETE', jobSchedulePath(jobId), undefined, 'Failed to remove the schedule')
-}
-
-export async function startJobRun(
-  jobId: string,
-  options: Record<string, unknown>,
-  modelRef?: string | null,
-): Promise<JobRunOut> {
-  const response = await client.post<JobRunOut>({
-    url: `/jobs/${encodeURIComponent(jobId)}/run`,
-    body: { options, model_ref: modelRef || null },
-    headers: { 'Content-Type': 'application/json' },
-  })
-  if (response.error) {
-    throw apiError(response, `Failed to start the ${jobId} job`)
-  }
-  return response.data as unknown as JobRunOut
-}
-
+// A job's runs (server/jobs/registry.py), started from their own pages.
 export async function getJobRun(runId: string): Promise<JobRunOut> {
   const response = await client.get<JobRunOut>({
     url: `/jobs/runs/${encodeURIComponent(runId)}`,
@@ -1149,14 +1008,9 @@ export async function unlinkIdentity(id: string): Promise<void> {
 
 // --- Your keys and integration settings --------------------------------------
 
-export type SecretKind = 'openai_api_key' | 'hf_token' | 'github_token'
+export type SecretKind = 'openai_api_key' | 'hf_token'
 
-export type SettingKey =
-  | 'openai_base_url'
-  | 'hf_namespace'
-  | 'hf_qa_repo'
-  | 'hf_corpus_repo'
-  | 'github_username'
+export type SettingKey = 'openai_base_url' | 'hf_namespace'
 
 // Hand-written: mirrors apps/server/schemas/me.py. Secrets are write-only — the
 // API returns whether one is saved (and a last-four hint), never its value.

@@ -15,7 +15,6 @@ const LABELS = {
   datasets: 'datasets',
   collections: 'collections',
   drafts: 'drafts',
-  github: 'github',
   resume: 'resume',
   generate: 'generate',
   quality: 'qualityControl',

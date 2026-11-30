@@ -3,7 +3,6 @@
 from server.models import (  # noqa: F401
     dataset,
     data_source,
-    dataset_recipe,
     embedding_calibration,
     identity,
     job_run,

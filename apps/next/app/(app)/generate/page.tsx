@@ -56,7 +56,6 @@ function GenerateContent() {
 
       <p className="text-center text-xs text-muted-foreground">
         {t.rich('footnote', {
-          github: richLink('/github', 'underline'),
           quality: richLink('/quality', 'underline'),
         })}
       </p>

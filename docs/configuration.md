@@ -40,78 +40,12 @@ The admin signs in at `/admin/login` with these secrets only (see
 
 See [Storage](./storage.md#tabular-drafts).
 
-| Variable                     | What it sets                                                              |
-| ---------------------------- | ------------------------------------------------------------------------- |
-| `DRAFT_STORE_URL`            | The draft store's directory, `file:///…` (default `file:///data/drafts`)  |
-| `QUOTA_DRAFT_BYTES_PER_USER` | Bytes of drafts and fetched files a user may hold (default 2 GB)          |
-| `DRAFT_RETENTION_DAYS`       | Unpublished drafts older than this are deleted by the worker (default 14) |
-
-## Models
-
-Two models, both on an OpenAI-compatible endpoint (OpenAI itself, or a gateway
-such as LiteLLM, vLLM or Ollama) reached with each user's own key and base URL,
-saved in **Settings**: one LLM for every step, and one embedding model. The
-deployment names them; on the **Models** page each user can pick another LLM,
-among those configured and those their endpoint lists.
-
-| Variable                  | What it sets                                                                                                                                               |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OPENAI_LLM_MODEL`        | The LLM of every step: cleaning, Q&A generation, scoring, the dataset jobs, and the transcription of uploaded PDF and image pages — so it must read images |
-| `OPENAI_EMBEDDING_MODEL`  | The embedding model: the duplicate, grounding and coverage checks, and the first choice of a new collection                                                |
-| `OPENAI_REASONING_EFFORT` | Sent to the LLM (default `low`); `off` for models that refuse the parameter                                                                                |
-| `SERVER_LLM_FOR_ADMINS`   | Outside development: admins who saved no key call `OPENAI_BASE_URL` with `OPENAI_API_KEY` (other users bring their own)                                    |
-
-A key and its endpoint always travel together: the server's key is only ever
-sent to `OPENAI_BASE_URL`, and a user's key only to the base URL they saved
-(OpenAI's when blank). The server's URL may be a private `http` address, such
-as an in-cluster gateway: the operator set it. A URL a user types must be a
-public `https` endpoint that the backoffice allows.
-
-`OPENAI_EMBEDDING_MODEL` is the default embedding model. On the **Models** page,
-each user can pick another of their endpoint's embedding models: **Measure and
-use** embeds a built-in test set with it (short English and French texts about
-a resume and software projects: rephrasings and look-alike questions, faithful
-and wrong answers, covered and uncovered sections), puts each threshold where
-it best separates them, and saves the model with its thresholds for every
-check of that user's datasets. Each model scores on its own scale, so measure
-the one you use: the defaults (constants in `apps/server/core/config.py`) were
-measured on a small local model the server no longer runs.
-
-Without an embedding model — none set, no endpoint, or one that can't embed
-with it — the checks compare the words instead, and no collection can be
-built.
-
-A LiteLLM gateway, for example, with a virtual key and the aliases it serves:
-
-```sh
-OPENAI_BASE_URL=http://litellm:4000/v1
-OPENAI_API_KEY=sk-...
-OPENAI_LLM_MODEL=chat-default
-OPENAI_EMBEDDING_MODEL=embed-default
-```
-
-## Server keys (development fallback)
-
-In development, every key or setting a user hasn't saved in **Settings** comes
-from these variables. Outside development they serve no user: each saves their
-own, except the admin of `ADMIN_USERNAME`, who always acts with them, and an
-admin with `SERVER_LLM_FOR_ADMINS=true` and no key of their own, who calls
-`OPENAI_BASE_URL` with `OPENAI_API_KEY`.
-
-| Variable                     | What it sets                                                               |
-| ---------------------------- | -------------------------------------------------------------------------- |
-| `OPENAI_API_KEY`             | The key of the OpenAI-compatible endpoint, sent only to `OPENAI_BASE_URL`  |
-| `OPENAI_BASE_URL`            | That endpoint (blank: OpenAI's)                                            |
-| `HF_TOKEN`                   | A Hugging Face token with write access; published repos are always private |
-| `HF_NAMESPACE`               | Completes a bare repo name (blank: the token's own account)                |
-| `HF_QA_DATASET_REPO`         | The GitHub Q&A dataset (`namespace/name` or `name`)                        |
-| `HF_DATASET_REPO`            | The knowledge corpus (`namespace/name` or `name`)                          |
-| `HF_QA_DATASET_LICENSE`      | The license written on the GitHub Q&A dataset's card, such as `cc-by-4.0`  |
-| `HF_QA_DATASET_LICENSE_LINK` | With the license `other`: the link to its text                             |
-| `GITHUB_USERNAME`            | The GitHub account the GitHub jobs read                                    |
-| `GITHUB_TOKEN`               | Optional: only raises the GitHub API quota                                 |
-
-The two license settings are the server's alone: a user can't save them.
+| Variable          | What it sets                                                               |
+| ----------------- | -------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`  | The key of the OpenAI-compatible endpoint, sent only to `OPENAI_BASE_URL`  |
+| `OPENAI_BASE_URL` | That endpoint (blank: OpenAI's)                                            |
+| `HF_TOKEN`        | A Hugging Face token with write access; published repos are always private |
+| `HF_NAMESPACE`    | Completes a bare repo name (blank: the token's own account)                |
 
 ## Local stack
 
@@ -145,15 +79,6 @@ prefix then drops nothing and logs an error saying so.
 The [Resume](./resume.md) page reads Reactive Resume with two server secrets:
 `REACTIVE_RESUME_URL`, the instance's root (blank: rxresu.me), and
 `REACTIVE_RESUME_API_KEY`, a key of your account there. Admins only.
-
-After an admin's **Knowledge corpus** run has published, the server can tell
-the site that indexes the corpus to read it again: it POSTs
-`CORPUS_REINDEX_URL` with `CORPUS_REINDEX_SECRET` as a bearer token. Set both
-or neither. Outside development the URL must be https, or http to an address
-inside the network (a cluster Service such as `http://portfolio.portfolio.svc.cluster.local:3000/…`,
-or a private IP): a server that would send the secret in clear to a public host
-refuses to start. They are the operator's, so another user's run never calls the
-URL; a site that is down is reported in the run, which stays published.
 
 `make dev-local` runs the API outside Docker (on `127.0.0.1:8020`, the
 `SERVER_PORT` the front-end and the SSO callbacks expect, with a worker

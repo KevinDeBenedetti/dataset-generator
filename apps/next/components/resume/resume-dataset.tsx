@@ -8,7 +8,7 @@ import '../jobs/jobs.css'
 import type { JobRunOut, ResumeDatasetIn, ResumeDatasetOut, ResumeOut } from '@/api/types'
 import { Icon } from '@/components/app/icon'
 import { ModelSelect } from '@/components/app/model-select'
-import { HF_REPO_PATTERN } from '@/components/github/recipe-state'
+import { HF_REPO_PATTERN } from '@/lib/hf-repo'
 import { datasetHref } from '@/components/hub/format'
 import {
   useCancelJobRun,

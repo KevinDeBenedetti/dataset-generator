@@ -1,7 +1,7 @@
 """Live checks of a key or token before it is stored (and on demand afterwards).
 
 Each check calls a fixed provider endpoint (api.openai.com or the user's vetted
-base URL through the SSRF guard, huggingface.co, api.github.com)
+base URL through the SSRF guard, huggingface.co)
 with the candidate secret, so a typo or a revoked key is
 caught at save time instead of in the middle of a run. Messages never include
 the secret or the provider's raw response.
@@ -12,12 +12,10 @@ import logging
 from dataclasses import dataclass, replace
 from typing import Any
 
-import httpx2
 from pydantic import SecretStr
 
 from server.services.providers.openai import OpenAIProvider
 from server.services.credentials import (
-    GITHUB_TOKEN,
     HF_TOKEN,
     OPENAI_API_KEY,
     Credentials,
@@ -84,29 +82,9 @@ async def _huggingface(creds: Credentials) -> Check:
     return Check(True, True, f"Signed in as {who.get('name', 'your account')}")
 
 
-async def _github(creds: Credentials) -> Check:
-    try:
-        async with httpx2.AsyncClient(timeout=_TIMEOUT_S, trust_env=False) as client:
-            response = await client.get(
-                "https://api.github.com/user",
-                headers={
-                    "Authorization": f"Bearer {creds.secret(GITHUB_TOKEN)}",
-                    "Accept": "application/vnd.github+json",
-                },
-            )
-    except httpx2.HTTPError:
-        return Check(False, True, "Could not reach GitHub to check the token")
-    if response.status_code == 200:
-        return Check(True, True, "The token works")
-    if response.status_code in (401, 403):
-        return Check(False, True, "GitHub rejected this token")
-    return Check(False, True, f"GitHub answered HTTP {response.status_code}")
-
-
 _CHECKS = {
     OPENAI_API_KEY: _openai,
     HF_TOKEN: _huggingface,
-    GITHUB_TOKEN: _github,
 }
 
 

@@ -14,10 +14,15 @@ from server.jobs.qa_build import (
     JobError as QADatasetJobError,
 )
 from server.services.jobs import RunConflictError, UnknownJobError, UnknownRunError
+from server.tests.services.test_jobs import (  # noqa: F401 — the fixture
+    DIRECT_JOB,
+    DRAFT_JOB,
+    fake_jobs,
+)
 
 RUN = {
     "id": "run-1",
-    "job": "github-personal",
+    "job": DRAFT_JOB,
     "status": "running",
     "options": {"max_repos": 2},
     "model_ref": "openai:gpt-x",
@@ -30,8 +35,8 @@ RUN = {
 def test_get_jobs(client: TestClient):
     jobs = [
         {
-            "id": "github-personal",
-            "title": "GitHub personal Q&A",
+            "id": DRAFT_JOB,
+            "title": "Draft job",
             "description": "…",
             "uses_model": True,
             "default_model": "claude:claude-sonnet-5-5",
@@ -51,14 +56,14 @@ def test_get_jobs(client: TestClient):
 def test_start_run_is_accepted(client: TestClient, owner):
     with patch("server.api.jobs.start_run", new=AsyncMock(return_value=RUN)) as start:
         response = client.post(
-            "/jobs/github-personal/run",
+            "/jobs/draft-job/run",
             json={"options": {"max_repos": 2}, "model_ref": "openai:gpt-x"},
         )
     assert response.status_code == 202
     body = response.json()
     assert body["id"] == "run-1" and body["progress"]["label"] == "repo-a"
     start.assert_awaited_once_with(
-        owner.id, FULL, "github-personal", {"max_repos": 2}, "openai:gpt-x"
+        owner.id, FULL, DRAFT_JOB, {"max_repos": 2}, "openai:gpt-x"
     )
 
 
@@ -70,14 +75,12 @@ def test_start_run_errors(client: TestClient):
     ]
     for error, status in cases:
         with patch("server.api.jobs.start_run", new=AsyncMock(side_effect=error)):
-            response = client.post("/jobs/github-personal/run", json={})
+            response = client.post("/jobs/draft-job/run", json={})
         assert response.status_code == status, error
 
 
 def test_start_run_invalid_options_is_422(client: TestClient):
-    response = client.post(
-        "/jobs/github-personal/run", json={"options": {"max_repos": 0}}
-    )
+    response = client.post("/jobs/draft-job/run", json={"options": {"max_repos": 0}})
     assert response.status_code == 422
 
 
@@ -176,7 +179,7 @@ def test_a_used_up_quota_is_a_429(client: TestClient):
         "server.api.jobs.start_run",
         new=AsyncMock(side_effect=QuotaExceededError("Daily limit reached")),
     ):
-        response = client.post("/jobs/github-personal/run", json={"options": {}})
+        response = client.post("/jobs/draft-job/run", json={"options": {}})
     assert response.status_code == 429
     assert response.json()["detail"] == "Daily limit reached"
 
@@ -185,7 +188,7 @@ def test_a_used_up_quota_is_a_429(client: TestClient):
 
 
 def test_a_job_can_be_scheduled_rescheduled_and_unscheduled(client: TestClient):
-    url = "/jobs/github-personal/schedule"
+    url = "/jobs/draft-job/schedule"
     assert client.get(url).status_code == 404  # none yet
 
     saved = client.put(
@@ -194,7 +197,7 @@ def test_a_job_can_be_scheduled_rescheduled_and_unscheduled(client: TestClient):
     assert saved.status_code == 200, saved.text
     body = saved.json()
     assert (body["job"], body["every"], body["at_hour"], body["publish"]) == (
-        "github-personal",
+        DRAFT_JOB,
         "week",
         6,
         True,
@@ -214,7 +217,7 @@ def test_a_job_can_be_scheduled_rescheduled_and_unscheduled(client: TestClient):
 
 def test_only_the_jobs_of_the_jobs_page_take_this_schedule(client: TestClient):
     # A recipe and a resume are scheduled from their own pages.
-    for job in ("github-recipe", "resume-qa", "generation-draft", "nope"):
+    for job in ("recipe", "resume-qa", "generation-draft", "nope"):
         assert (
             client.put(f"/jobs/{job}/schedule", json={"every": "day"}).status_code
             == 404
@@ -223,12 +226,12 @@ def test_only_the_jobs_of_the_jobs_page_take_this_schedule(client: TestClient):
 
 
 def test_a_schedule_checks_its_options_and_its_preset(client: TestClient):
-    url = "/jobs/knowledge-corpus/schedule"
-    assert client.put(url, json={"options": {"sources": ["nope"]}}).status_code == 422
+    url = "/jobs/direct-job/schedule"
+    assert client.put(url, json={"options": {"dry_run": "nope"}}).status_code == 422
     assert client.put(url, json={"every": "hourly"}).status_code == 422
-    saved = client.put(url, json={"options": {"sources": ["profile"]}, "every": "day"})
+    saved = client.put(url, json={"options": {"dry_run": False}, "every": "day"})
     assert saved.status_code == 200, saved.text
-    assert saved.json()["options"]["sources"] == ["profile"]
+    assert saved.json()["options"]["dry_run"] is False
 
 
 def test_the_job_cards_do_not_offer_the_scheduled_publish_option(client: TestClient):

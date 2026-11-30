@@ -1,7 +1,7 @@
 /* ============================================================
    The Resume page: the resumes of the server's Reactive Resume
    key, and the one picked, as text. The list and the panel use
-   the gh-* layout of github/github.css.
+   the gh-* layout of qa-layout.css.
    ============================================================ */
 
 .rs-body {

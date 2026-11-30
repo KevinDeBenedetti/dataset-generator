@@ -79,7 +79,7 @@ def test_no_route_ever_returns_a_secret(alice, client_for, ok_check):
     listed = client.get("/me/secrets").json()["secrets"]
     by_kind = {s["kind"]: s for s in listed}
     assert by_kind["openai_api_key"]["configured"] is True
-    assert by_kind["github_token"]["configured"] is False
+    assert by_kind["hf_token"]["configured"] is True
 
 
 def test_the_secret_is_encrypted_in_the_database(alice, client_for, ok_check, test_db):
@@ -176,7 +176,7 @@ def test_settings_roundtrip_and_vetting(alice, client_for):
 
     saved = client.put(
         "/me/settings",
-        json={"settings": {"hf_namespace": "alice-ns", "github_username": "alice"}},
+        json={"settings": {"hf_namespace": "alice-ns"}},
     )
     assert saved.status_code == 200
     assert client.get("/me/settings").json()["settings"]["hf_namespace"] == "alice-ns"
@@ -248,13 +248,13 @@ def test_identities_list_and_unlink_rules(alice, bob, client_for, test_db):
     assert test_db.get(Identity, "gh-b") is not None
 
 
-def test_only_the_openai_hub_and_github_secrets_exist(alice, client_for, ok_check):
+def test_only_the_openai_and_hub_secrets_exist(alice, client_for, ok_check):
     client = client_for(alice, real_credentials=True)
 
     kinds = [s["kind"] for s in client.get("/me/secrets").json()["secrets"]]
-    assert kinds == ["openai_api_key", "hf_token", "github_token"]
-    # The Claude subscription token and the Anthropic key are gone.
-    for kind in ("claude_token", "anthropic_api_key"):
+    assert kinds == ["openai_api_key", "hf_token"]
+    # The Claude subscription token, the Anthropic key and the GitHub token are gone.
+    for kind in ("claude_token", "anthropic_api_key", "github_token"):
         assert _put(client, kind, "sk-ant-oat01-" + "a" * 30).status_code == 404
     providers = [p["name"] for p in client.get("/models").json()["providers"]]
     assert providers == ["openai"]
