@@ -114,6 +114,9 @@ English. Addresses carry no language prefix.
 - Add a text to both files: a test fails when a key, or a `{placeholder}`, is
   in one language only, and the type check refuses a key missing from
   `en.json`.
+- Messages are ICU: `{name}` is a placeholder, so a literal brace is quoted
+  (`'{type: none|header}'`, shown without the quotes). A test formats every
+  message and fails on one next-intl cannot read.
 - A new language: its code in `LOCALES` (`apps/next/i18n/config.ts`), its
   messages file, its name under `language` in every file, and how it says
   "N units ago" (`AGO_STYLE` in `apps/next/lib/utils.ts`).

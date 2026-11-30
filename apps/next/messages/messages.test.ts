@@ -1,3 +1,4 @@
+import { createTranslator, IntlErrorCode } from 'next-intl'
 import { describe, expect, it } from 'vitest'
 import en from './en.json'
 import fr from './fr.json'
@@ -27,6 +28,26 @@ describe('messages', () => {
   it('has no empty message', () => {
     for (const [key, text] of [...Object.entries(english), ...Object.entries(french)]) {
       expect(text.trim(), key).not.toBe('')
+    }
+  })
+
+  // next-intl reads every message as ICU: a literal brace must be quoted
+  // ('{…}'), or the message fails at render time with MALFORMED_ARGUMENT.
+  it('parses every message as ICU', () => {
+    for (const [locale, messages, keys] of [
+      ['en', en, english],
+      ['fr', fr, french],
+    ] as const) {
+      const malformed: string[] = []
+      const t = createTranslator({
+        locale,
+        messages,
+        onError: (error) => {
+          if (error.code === IntlErrorCode.INVALID_MESSAGE) malformed.push(error.message)
+        },
+      })
+      for (const key of Object.keys(keys)) (t as (key: string) => string)(key)
+      expect(malformed, locale).toEqual([])
     }
   })
 
