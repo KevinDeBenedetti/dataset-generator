@@ -163,8 +163,10 @@ def test_a_refusal_never_shows_the_password(db, tmp_path, monkeypatch):
     assert PASSWORD not in str(raised.value) and "***" in str(raised.value)
 
 
-def test_the_password_is_the_data_sources_secret(test_db, client_for):
+def test_the_password_is_the_data_sources_secret(test_db, client_for, turn_on):
     from server.services.users import create_user
+
+    turn_on("sql_remote")
 
     alice = create_user(test_db, email="alice@test.local", password="pw12345")
     api = client_for(alice, real_credentials=True)

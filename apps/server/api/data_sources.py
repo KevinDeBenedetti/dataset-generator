@@ -272,8 +272,12 @@ def _store_upload(owner_id: str, source_id: str, file: UploadFile, overrides):
         get_store,
     )
 
+    from server.connectors import is_turned_off, turned_off_message
+
     store = get_store()
     filename = file.filename or "file"
+    if sql_dump.is_dump(filename) and is_turned_off(sql_dump.KIND):
+        raise HTTPException(status_code=422, detail=turned_off_message(sql_dump.KIND))
     key = f"{SOURCES_DIR}/{source_id}/{safe_name(filename)}"
     try:
         path = store.write_stream(
@@ -316,7 +320,8 @@ def _store_upload(owner_id: str, source_id: str, file: UploadFile, overrides):
 async def upload_source(
     file: UploadFile = File(
         ...,
-        description="CSV, TSV, JSON, JSONL, Parquet, XLSX, or a .sql / .sql.gz dump",
+        description="CSV, TSV, JSON, JSONL, Parquet or XLSX (a .sql / .sql.gz dump "
+        "only while the SQL dump connector is on)",
     ),
     name: str = Form(..., min_length=1, max_length=100),
     licence: Optional[str] = Form(None, max_length=200),

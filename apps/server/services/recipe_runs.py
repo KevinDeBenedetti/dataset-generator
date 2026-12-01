@@ -58,6 +58,10 @@ async def _fetch(
 ) -> FetchResult:
     connector = get_connector(source["connector"])
     if connector is None:
+        from server.connectors import is_turned_off, turned_off_message
+
+        if is_turned_off(source["connector"]):
+            raise RecipeRunError(turned_off_message(source["connector"]))
         raise RecipeRunError(f"Unknown connector '{source['connector']}'")
     from server.services.draft_store import get_store
 

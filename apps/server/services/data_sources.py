@@ -116,7 +116,11 @@ def check_config(connector: str, config_: Dict[str, Any], *, upload: bool = Fals
 
     from server.connectors import get_connector
 
+    from server.connectors import is_turned_off, turned_off_message
+
     spec = get_connector(connector)
+    if spec is None and is_turned_off(connector):
+        raise InvalidConfig(turned_off_message(connector))
     if spec is None:
         raise InvalidConfig(f"Unknown connector '{connector}'")
     if getattr(spec.spec("en"), "created_by_upload", False) and not upload:

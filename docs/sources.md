@@ -18,6 +18,14 @@ one user: another user's answers 404.
 | `PUT/DELETE /data-sources/{source_id}/secret` | The data source's own secret (a header value, an API key): write-only |
 | `GET/PATCH/DELETE /data-sources/{source_id}`  | One data source; deleting it deletes its recipes and its file         |
 
+Three connectors are offered: **File upload** (`upload`), **data.gouv.fr**
+(`datagouv`) and **REST API** (`rest`). File at a URL (`url`), SQL dump
+(`sql_dump`) and PostgreSQL database (`sql_remote`) are turned off: they are
+not listed, creating one or uploading a `.sql` file is refused (422, "… is
+turned off on this server"), and a recipe of a data source made before fails
+with that message. `ENABLED` in `apps/server/connectors/__init__.py` lists the
+offered kinds.
+
 ## Upload
 
 `POST /data-sources/upload` (multipart: `file`, `name`, and optionally
@@ -41,6 +49,12 @@ fingerprint is the file's SHA-256: uploading another file makes another data
 source.
 
 ## SQL dumps
+
+::: warning Turned off
+This connector is turned off: it is not offered, a new data source of this kind
+is refused, and a recipe of an existing one fails to run. Its code and tests
+stay; `ENABLED` in `apps/server/connectors/__init__.py` turns it back on.
+:::
 
 A file named `.sql` or `.sql.gz` sent to `POST /data-sources/upload` becomes a
 `sql_dump` data source: a plain-SQL dump of PostgreSQL (`pg_dump`, `COPY … FROM
@@ -103,6 +117,12 @@ limit (429) is retried after its `Retry-After` (30 s at most, three times); an
 unreachable API or a refusal is reported in words, never as a stack trace.
 
 ## File at a URL
+
+::: warning Turned off
+This connector is turned off: it is not offered, a new data source of this kind
+is refused, and a recipe of an existing one fails to run. Its code and tests
+stay; `ENABLED` in `apps/server/connectors/__init__.py` turns it back on.
+:::
 
 The `url` connector reads a direct link: `{"url", "format"?, "delimiter"?,
 "encoding"?, "sheet"?, "json_path"?, "header_name"?, "producer"?}`.
@@ -169,6 +189,12 @@ one page):
 ```
 
 ## Remote PostgreSQL
+
+::: warning Turned off
+This connector is turned off: it is not offered, a new data source of this kind
+is refused, and a recipe of an existing one fails to run. Its code and tests
+stay; `ENABLED` in `apps/server/connectors/__init__.py` turns it back on.
+:::
 
 A `sql_remote` data source reads one table of your own PostgreSQL database.
 It is off until an admin lists the database hosts it may reach, under

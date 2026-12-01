@@ -5608,7 +5608,7 @@
             "type": "string",
             "contentMediaType": "application/octet-stream",
             "title": "File",
-            "description": "CSV, TSV, JSON, JSONL, Parquet, XLSX, or a .sql / .sql.gz dump"
+            "description": "CSV, TSV, JSON, JSONL, Parquet or XLSX (a .sql / .sql.gz dump only while the SQL dump connector is on)"
           },
           "name": {
             "type": "string",

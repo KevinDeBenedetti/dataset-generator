@@ -155,8 +155,10 @@ def test_no_table_picked_names_the_choices(tmp_path, monkeypatch):
         )
 
 
-def test_uploading_a_dump_makes_a_sql_dump_source(test_db, client_for):
+def test_uploading_a_dump_makes_a_sql_dump_source(test_db, client_for, turn_on):
     from server.services.users import create_user
+
+    turn_on("sql_dump")
 
     alice = create_user(test_db, email="alice@test.local", password="pw12345")
     api = client_for(alice, real_credentials=True)

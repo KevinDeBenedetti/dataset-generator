@@ -166,3 +166,54 @@ def test_the_export_lists_data_sources_and_recipes(api, alice, test_db):
     listed = json.loads(archive.read("data_sources.json"))
     assert [s["name"] for s in listed["data_sources"]] == ["Communes"]
     assert [r["name"] for r in listed["recipes"]] == ["Communes table"]
+
+
+def test_only_the_upload_data_gouv_and_rest_connectors_are_offered(api):
+    """The file at a URL, SQL dump and PostgreSQL connectors are turned off:
+    not listed, refused at creation, and a .sql upload is refused."""
+    listed = [c["kind"] for c in api.get("/connectors").json()["connectors"]]
+    assert listed == ["upload", "datagouv", "rest"]
+    for kind, cfg in (
+        ("url", {"url": "https://example.com/a.csv"}),
+        ("sql_remote", {"host": "db.example.com", "database": "d", "table": "t"}),
+    ):
+        resp = api.post(
+            "/data-sources", json={"name": kind, "connector": kind, "config": cfg}
+        )
+        assert resp.status_code == 422, resp.text
+        assert "turned off" in resp.json()["detail"]
+    dump = api.post(
+        "/data-sources/upload",
+        files={"file": ("dump.sql", b"CREATE TABLE t (a int);\n")},
+        data={"name": "Dump"},
+    )
+    assert dump.status_code == 422, dump.text
+    assert "turned off" in dump.json()["detail"]
+
+
+def test_a_source_of_a_turned_off_connector_says_so_when_it_runs(alice, test_db):
+    """A data source made before its connector was turned off is kept, and its
+    recipe run says why it can't fetch."""
+    import asyncio
+
+    from server.models.data_source import DataSource
+    from server.services.credentials import Credentials
+    from server.services.recipe_runs import RecipeRunError, _fetch
+
+    source = DataSource(
+        owner_id=alice.id,
+        name="Old URL source",
+        connector="url",
+        config={"url": "https://example.com/a.csv"},
+    )
+    test_db.add(source)
+    test_db.commit()
+    with pytest.raises(RecipeRunError, match="turned off"):
+        asyncio.run(
+            _fetch(
+                alice.id,
+                {"id": source.id, "connector": "url", "config": source.config},
+                Credentials(),
+                get_store().path(alice.id, "raw"),
+            )
+        )
