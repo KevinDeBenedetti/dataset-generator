@@ -239,8 +239,9 @@ class TestSecretHeader:
         return create_user(test_db, email="alice@test.local", password="pw12345")
 
     def test_the_header_is_sent_and_never_shown(
-        self, site, tmp_path, alice, client_for
+        self, site, tmp_path, alice, client_for, turn_on
     ):
+        turn_on("url")
         site.routes["data.example.org/private.csv"] = lambda r: (
             httpx2.Response(200, content=CSV)
             if r.headers.get("authorization") == "Bearer s3cr3t-value"
