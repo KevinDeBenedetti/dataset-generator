@@ -110,7 +110,7 @@ async def discover(
         raise HTTPException(status_code=404, detail=f"No search for '{kind}'")
     await run_in_threadpool(_discover_limit, user.id)
     try:
-        found = await connector.discover(q, creds)  # ty: ignore[call-non-callable]
+        found = await connector.discover(q, creds)  # ty: ignore[not-callable]
     except ConnectorError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     return {
@@ -474,7 +474,7 @@ async def test_source(
         raise HTTPException(status_code=422, detail="This data source has no test")
     await run_in_threadpool(_discover_limit, user.id)
     try:
-        return await connector.test(user.id, source_id, row["config"])  # ty: ignore[call-non-callable]
+        return await connector.test(user.id, source_id, row["config"])  # ty: ignore[not-callable]
     except ConnectorError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 

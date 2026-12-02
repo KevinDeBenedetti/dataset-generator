@@ -60,7 +60,7 @@ class HubDatasetDetail(HuggingFaceDataset):
 
     # Narrower than the listing's optional sha: a detail is always read at one
     # commit, and nothing writes the field back.
-    sha: str = Field(  # ty: ignore[invalid-mutable-override]
+    sha: str = Field(  # ty: ignore[incompatible-mutable-override]
         ..., description="The commit everything on the page was read at"
     )
     revision: Optional[str] = Field(None, description="The revision asked for")

@@ -15,7 +15,7 @@ def test_list_models(client: TestClient, monkeypatch):
     monkeypatch.setattr(config, "available_models", ["gpt-4o-mini"])
     monkeypatch.setattr(config, "openai_embedding_model", "")
     # This user only has an OpenAI key.
-    overrides = client.app.dependency_overrides  # ty: ignore[unresolved-attribute]
+    overrides = client.app.dependency_overrides  # ty: ignore[missing-attribute]
     overrides[get_credentials] = lambda: make_creds(
         openai_api_key="sk-user-0000000000000000", base_url_trusted=True
     )
@@ -43,7 +43,7 @@ def test_list_models_shows_the_endpoint_and_the_embedding_model(
     the server's, and what the duplicate checks embed with."""
     monkeypatch.setattr(config, "available_models", ["chat-default"])
     monkeypatch.setattr(config, "openai_embedding_model", "embed-default")
-    overrides = client.app.dependency_overrides  # ty: ignore[unresolved-attribute]
+    overrides = client.app.dependency_overrides  # ty: ignore[missing-attribute]
     overrides[get_credentials] = lambda: make_creds(
         openai_api_key="sk-server-0000000000000",
         openai_base_url="http://litellm.litellm.svc.cluster.local:4000/v1",
