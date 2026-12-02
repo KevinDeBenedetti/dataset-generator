@@ -1,5 +1,40 @@
 # Changelog
 
+## [0.18.0](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.17.3...v0.18.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* the /github and /recipes routes and the github-personal, github-recipe and knowledge-corpus jobs are removed; CORPUS_REINDEX_*, GITHUB_USERNAME, GITHUB_TOKEN and HF_QA_DATASET_* are no longer read.
+* **auth:** POST /auth/hf and the Infomaniak provider are removed; set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET instead of INFOMANIAK_*.
+* outside development the server refuses to start without ADMIN_USERNAME and ADMIN_PASSWORD_HASH (python -m server.cli hash-password) and a file:/// DRAFT_STORE_URL; the promote-admin command is removed.
+
+### Features
+
+* **auth:** sign in with Google or GitHub, never with a Hugging Face token ([2b6e121](https://github.com/KevinDeBenedetti/dataset-generator/commit/2b6e121f6fbacb3ac787b40d562f5d686ef48de5)), closes [#348](https://github.com/KevinDeBenedetti/dataset-generator/issues/348)
+* build Hub datasets from open data with data sources, recipes and review ([61971a1](https://github.com/KevinDeBenedetti/dataset-generator/commit/61971a1ec1e11a36d4a75f77d7000772b2e08055)), closes [#297](https://github.com/KevinDeBenedetti/dataset-generator/issues/297) [#298](https://github.com/KevinDeBenedetti/dataset-generator/issues/298) [#299](https://github.com/KevinDeBenedetti/dataset-generator/issues/299) [#300](https://github.com/KevinDeBenedetti/dataset-generator/issues/300) [#301](https://github.com/KevinDeBenedetti/dataset-generator/issues/301) [#303](https://github.com/KevinDeBenedetti/dataset-generator/issues/303) [#304](https://github.com/KevinDeBenedetti/dataset-generator/issues/304) [#305](https://github.com/KevinDeBenedetti/dataset-generator/issues/305) [#306](https://github.com/KevinDeBenedetti/dataset-generator/issues/306) [#307](https://github.com/KevinDeBenedetti/dataset-generator/issues/307) [#308](https://github.com/KevinDeBenedetti/dataset-generator/issues/308) [#309](https://github.com/KevinDeBenedetti/dataset-generator/issues/309) [#310](https://github.com/KevinDeBenedetti/dataset-generator/issues/310) [#311](https://github.com/KevinDeBenedetti/dataset-generator/issues/311) [#312](https://github.com/KevinDeBenedetti/dataset-generator/issues/312) [#313](https://github.com/KevinDeBenedetti/dataset-generator/issues/313) [#314](https://github.com/KevinDeBenedetti/dataset-generator/issues/314) [#315](https://github.com/KevinDeBenedetti/dataset-generator/issues/315) [#316](https://github.com/KevinDeBenedetti/dataset-generator/issues/316) [#317](https://github.com/KevinDeBenedetti/dataset-generator/issues/317) [#319](https://github.com/KevinDeBenedetti/dataset-generator/issues/319) [#320](https://github.com/KevinDeBenedetti/dataset-generator/issues/320) [#322](https://github.com/KevinDeBenedetti/dataset-generator/issues/322)
+* **corpus:** publish complete, versioned snapshots with content hashes ([f3eb003](https://github.com/KevinDeBenedetti/dataset-generator/commit/f3eb00300063cad1407ca5de1bdf100d7177076d))
+* remove the GitHub data features ([dee1fe9](https://github.com/KevinDeBenedetti/dataset-generator/commit/dee1fe9d8bd634bd7a580e51d2141f8216a928be))
+* **sources:** offer only the upload, data.gouv.fr and REST connectors ([76ef756](https://github.com/KevinDeBenedetti/dataset-generator/commit/76ef756b7dfba987d67e45801f1ce05ab6b9741c))
+* stream SQL dumps, list data.gouv.fr APIs, translate presets, skip missing mask columns ([0b9472b](https://github.com/KevinDeBenedetti/dataset-generator/commit/0b9472b3f4c565b0987cfde8a1d9e08344a112ff)), closes [#340](https://github.com/KevinDeBenedetti/dataset-generator/issues/340) [#341](https://github.com/KevinDeBenedetti/dataset-generator/issues/341) [#342](https://github.com/KevinDeBenedetti/dataset-generator/issues/342) [#343](https://github.com/KevinDeBenedetti/dataset-generator/issues/343) [#344](https://github.com/KevinDeBenedetti/dataset-generator/issues/344) [#347](https://github.com/KevinDeBenedetti/dataset-generator/issues/347)
+
+
+### Bug Fixes
+
+* **corpus:** keep nested READMEs, refuse splits cut with other chunker settings, label cards above 1M ([5e8890b](https://github.com/KevinDeBenedetti/dataset-generator/commit/5e8890b37eb8544dbc3e7167141137bbf5674b85))
+* **deps:** override cross-spawn to 7.1.2 for GHSA-ghv9-86vm-4v8m ([58ecfdf](https://github.com/KevinDeBenedetti/dataset-generator/commit/58ecfdff2b51b74b4f95b2d20e3a5dc1b324074b))
+* **migrations:** read the sign-up policy as the JSON column returns it ([469aff9](https://github.com/KevinDeBenedetti/dataset-generator/commit/469aff96befdb1aba5dccb3623e681996095921f))
+* restore the local stack ports in .env.example ([7d789a6](https://github.com/KevinDeBenedetti/dataset-generator/commit/7d789a6301447f5ef1de897d5f61e5834b7587eb))
+* **tests:** commit the data source fixtures the data/ ignore rule hid ([92fa702](https://github.com/KevinDeBenedetti/dataset-generator/commit/92fa702227348ad035fbdd88c747019c842f744a))
+* **web:** quote the literal braces of the REST config hint ([1d7313b](https://github.com/KevinDeBenedetti/dataset-generator/commit/1d7313bda17282211bd7eb0cb2d82b9db6ee6399))
+
+
+### Chores
+
+* **deps:** lock file maintenance ([d71ebe4](https://github.com/KevinDeBenedetti/dataset-generator/commit/d71ebe416f0ce8ad603f303078f7b20ea27f22c9))
+* drop the stale GitHub, corpus and Infomaniak comments from .env.example ([aa4744d](https://github.com/KevinDeBenedetti/dataset-generator/commit/aa4744d6a99c00d27f1faf8263a5ed90b4a6c6b3))
+* **web:** set the quality page state without effects ([1d3ff0d](https://github.com/KevinDeBenedetti/dataset-generator/commit/1d3ff0dc31dd82cf39a943074738846d8579ee60))
+
 ## [0.17.3](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.17.2...v0.17.3) (2026-11-24)
 
 
