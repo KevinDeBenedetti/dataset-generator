@@ -163,3 +163,8 @@ Renovate); review the diff, then `make lint test`. Each cap or skipped release
 in `pyproject.toml` says why next to it: huggingface-hub stays below 2 until
 the Hub code is checked against 2.x, and PyMuPDF skips 2.0, whose import costs
 seconds and hundreds of megabytes in every process.
+
+A security fix younger than a week gets in through `minimumReleaseAgeExcludes`
+in `apps/next/bunfig.toml`, exact versions only (`"name@1.2.3"`), with the
+reason and the date the entry can go next to it. Drop the entry once the
+release is a week old.
