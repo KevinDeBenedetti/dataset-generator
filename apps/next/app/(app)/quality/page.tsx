@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import './quality.css'
 import { Icon } from '@/components/app/icon'
@@ -20,6 +20,12 @@ import {
 const DEFAULT_SIMILARITY_THRESHOLD = 0.8
 const DUPLICATES_PAGE_SIZE = 5
 
+// `mounted` without an effect: false while rendering on the server and while
+// hydrating, true on every client render after that.
+const subscribeNever = () => () => {}
+const isClient = () => true
+const isServer = () => false
+
 export default function QualityPage() {
   const t = useTranslations('quality')
   const { data: datasets, isPending: datasetsPending } = useDatasets()
@@ -27,19 +33,22 @@ export default function QualityPage() {
   // boundary for it) — gating everything it feeds on `mounted` keeps the
   // first render identical on the server and the client, so hydration has
   // nothing to mismatch on. It flips on right after that first paint.
-  const [mounted, setMounted] = useState(false)
-  useEffect(() => setMounted(true), [])
-  const [selectedDataset, setSelectedDataset] = useState('')
+  const mounted = useSyncExternalStore(subscribeNever, isClient, isServer)
+  // The dataset picked in the selector; until one is, the first local dataset.
+  const [chosenDataset, setChosenDataset] = useState('')
+  const selectedDataset = chosenDataset || datasets?.[0]?.name || ''
   const [threshold, setThreshold] = useState(DEFAULT_SIMILARITY_THRESHOLD)
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set())
   const [showAllDuplicates, setShowAllDuplicates] = useState(false)
   const [activeTab, setActiveTab] = useState<'pending' | 'resolved'>('pending')
 
-  useEffect(() => {
-    if (!selectedDataset && datasets && datasets.length > 0) {
-      setSelectedDataset(datasets[0].name)
-    }
-  }, [datasets, selectedDataset])
+  // Switching datasets starts its duplicate list afresh.
+  const setSelectedDataset = (name: string) => {
+    if (name === selectedDataset) return
+    setChosenDataset(name)
+    setDismissedIds(new Set())
+    setShowAllDuplicates(false)
+  }
 
   // Persisted quality rules (min answer length, rejection threshold, auto
   // rejection at generation). Editable here; saved via PUT /quality-rules.
@@ -118,8 +127,6 @@ export default function QualityPage() {
 
   useEffect(() => {
     if (!selectedDataset) return
-    setDismissedIds(new Set())
-    setShowAllDuplicates(false)
     analyzeMutation.mutate({ datasetId: selectedDataset, threshold })
     // Only re-run when the dataset changes; a threshold edit is applied via
     // the "Re-run analysis" button so typing doesn't spam requests.
