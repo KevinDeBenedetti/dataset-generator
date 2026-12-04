@@ -17,7 +17,7 @@ permissions: {}
 jobs:
   describe:
     name: PR description
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/pr-description.yml@a1639087895b53759275161acf91a2571a50ca62 # v0.57.0
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/pr-description.yml@56265e4ba7818481b7604a042edc9553d7fbbd6a # v0.57.2
     # TODO: uncomment once the pin above is bumped to the github-workflows
     # release that adds `update-title` (v0.43.0 rejects the unknown input).
     # The title is a Conventional Commit header: with squash merges it is the
