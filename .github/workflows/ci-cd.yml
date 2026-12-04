@@ -27,8 +27,11 @@ jobs:
     with:
       # OSV-Scanner reads every lockfile of the checkout (apps/next/bun.lock,
       # uv.lock) as it is: a known vulnerability fails the pipeline before the
-      # build. It replaces the deprecated per-ecosystem audits.
+      # build. It replaces the deprecated per-ecosystem audits, which stay off:
+      # run-node-audit defaults to true at this pin (a pnpm audit of the repo
+      # root, which has no pnpm-lock.yaml), so it is turned off by name.
       run-osv-scan: true
+      run-node-audit: false
       run-secret-scan: true
       # Pull requests only: refuses a change that adds a vulnerable dependency.
       run-dependency-review: true

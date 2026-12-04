@@ -145,7 +145,9 @@ request opened from a branch of this repository up to date: on each push,
 Claude Code reads the commits and the diff and rewrites a managed block at the
 top of the description, between `<!-- pr-description:start -->` and
 `<!-- pr-description:end -->`. Write your own notes outside that block: they are
-kept. Bot and fork pull requests are skipped, and the workflow sits outside
+kept. It rewrites the title too (`update-title`), as a Conventional Commit
+header: with squash merges, the title is the commit release-please reads, and a
+title that fails the checks is left as it was. Bot and fork pull requests are skipped, and the workflow sits outside
 `ci-cd.yml`, so a failure never blocks a merge.
 
 It runs the shared
