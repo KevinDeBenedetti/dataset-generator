@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.1](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.0...v0.18.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* audit fixes across sources, recipes, review, auth and CI ([72d552d](https://github.com/KevinDeBenedetti/dataset-generator/commit/72d552d4437b18053dcf27efb7c40ae2b9276290)), closes [#354](https://github.com/KevinDeBenedetti/dataset-generator/issues/354) [#355](https://github.com/KevinDeBenedetti/dataset-generator/issues/355) [#356](https://github.com/KevinDeBenedetti/dataset-generator/issues/356) [#360](https://github.com/KevinDeBenedetti/dataset-generator/issues/360) [#361](https://github.com/KevinDeBenedetti/dataset-generator/issues/361) [#362](https://github.com/KevinDeBenedetti/dataset-generator/issues/362) [#363](https://github.com/KevinDeBenedetti/dataset-generator/issues/363) [#364](https://github.com/KevinDeBenedetti/dataset-generator/issues/364) [#365](https://github.com/KevinDeBenedetti/dataset-generator/issues/365) [#366](https://github.com/KevinDeBenedetti/dataset-generator/issues/366) [#367](https://github.com/KevinDeBenedetti/dataset-generator/issues/367) [#368](https://github.com/KevinDeBenedetti/dataset-generator/issues/368) [#369](https://github.com/KevinDeBenedetti/dataset-generator/issues/369) [#370](https://github.com/KevinDeBenedetti/dataset-generator/issues/370) [#371](https://github.com/KevinDeBenedetti/dataset-generator/issues/371) [#372](https://github.com/KevinDeBenedetti/dataset-generator/issues/372) [#373](https://github.com/KevinDeBenedetti/dataset-generator/issues/373) [#375](https://github.com/KevinDeBenedetti/dataset-generator/issues/375) [#378](https://github.com/KevinDeBenedetti/dataset-generator/issues/378) [#381](https://github.com/KevinDeBenedetti/dataset-generator/issues/381) [#382](https://github.com/KevinDeBenedetti/dataset-generator/issues/382) [#383](https://github.com/KevinDeBenedetti/dataset-generator/issues/383) [#384](https://github.com/KevinDeBenedetti/dataset-generator/issues/384) [#385](https://github.com/KevinDeBenedetti/dataset-generator/issues/385) [#386](https://github.com/KevinDeBenedetti/dataset-generator/issues/386) [#387](https://github.com/KevinDeBenedetti/dataset-generator/issues/387) [#388](https://github.com/KevinDeBenedetti/dataset-generator/issues/388)
+
 ## [0.18.0](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.17.3...v0.18.0) (2026-12-02)
 
 
