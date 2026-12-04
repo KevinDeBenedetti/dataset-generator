@@ -61,7 +61,7 @@ dependencies = [
     "argon2-cffi>=25.1.0",
     # The tabular engine (apps/server/engine, ADR 0003): reads, profiles,
     # transforms and writes Parquet. Capped below 2.0 until checked against it.
-    "duckdb>=1.4.0,<2.0.0",
+    "duckdb>=2.0.1,<2.1.0",
     # XLSX data sources: DuckDB's excel extension is not bundled (it would be
     # downloaded at runtime), so a sheet is read with openpyxl — which parses
     # the untrusted workbook XML through defusedxml once it is installed.
