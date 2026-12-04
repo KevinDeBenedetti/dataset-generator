@@ -38,7 +38,18 @@ class SearchForm(BaseModel):
         description="Only in this commune (INSEE code)",
     )
     type: Optional[Literal["housenumber", "street", "locality", "municipality"]] = (
-        Field(None, title="Result type")
+        Field(
+            None,
+            title="Result type",
+            json_schema_extra={
+                "x-labels": {
+                    "housenumber": "House number",
+                    "street": "Street",
+                    "locality": "Locality",
+                    "municipality": "Municipality",
+                }
+            },
+        )
     )
     limit: int = Field(20, title="Results", ge=1, le=50)
 

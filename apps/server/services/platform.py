@@ -79,11 +79,15 @@ SIGNUP_CLOSED = "closed"
 SIGNUP_ORGS = "orgs"
 SIGNUP_OPEN = "open"
 SIGNUP_POLICIES = (SIGNUP_CLOSED, SIGNUP_ORGS, SIGNUP_OPEN)
+# The policies an admin may pick. ``orgs`` (and its lists) needs a sign-in that
+# reads Hugging Face organisations, which none does until #321 and #349: it is
+# not offered, so no admin picks a policy no sign-in can satisfy (#368).
+SIGNUP_OFFERED = (SIGNUP_CLOSED, SIGNUP_OPEN)
 
 
 def _policy(value: Any) -> str:
-    if value not in SIGNUP_POLICIES:
-        raise ValueError(f"must be one of {', '.join(SIGNUP_POLICIES)}")
+    if value not in SIGNUP_OFFERED:
+        raise ValueError(f"must be one of {', '.join(SIGNUP_OFFERED)}")
     return value
 
 
@@ -92,27 +96,32 @@ class Switch:
     label: str
     default: Callable[[], Any]
     validate: Callable[[Any], Any]
-    # The values a choice switch takes (None: a bool or a list).
+    # The values a choice switch takes (None: a bool or a list). A stored value
+    # no longer among them reads as the first, the safe one.
     choices: Optional[tuple] = None
+    # Shown and settable in the backoffice (a switch nothing reads yet is not).
+    offered: bool = True
 
 
 SWITCHES: Dict[str, Switch] = {
     "signup_policy": Switch(
-        "Who can sign up: nobody new, members of the organisations below, or any "
-        "Hugging Face account",
+        "Who can sign up: nobody new, or anyone whose first sign-in (Google or "
+        "GitHub) creates an account",
         lambda: SIGNUP_OPEN if config.allow_signup else SIGNUP_CLOSED,
         _policy,
-        choices=SIGNUP_POLICIES,
+        choices=SIGNUP_OFFERED,
     ),
     "signup_orgs": Switch(
         "Hugging Face organisations whose members may sign up (the orgs policy)",
         list,
         _hf_names,
+        offered=False,
     ),
     "signup_usernames": Switch(
         "Hugging Face usernames that may always sign up (invitations)",
         list,
         _hf_names,
+        offered=False,
     ),
     "allowed_llm_hosts": Switch(
         "Extra hosts a user's OpenAI-compatible base URL may use (besides api.openai.com)",
@@ -169,12 +178,21 @@ def snapshot(locale: str = DEFAULT_LOCALE) -> List[Dict[str, Any]]:
         {
             "key": key,
             "label": tr(locale, f"platform.{key}", switch.label),
-            "value": stored[key] if key in stored else switch.default(),
+            "value": _shown(switch, stored[key] if key in stored else switch.default()),
             "overridden": key in stored,
             "choices": list(switch.choices) if switch.choices else None,
         }
         for key, switch in SWITCHES.items()
+        if switch.offered
     ]
+
+
+def _shown(switch: Switch, value: Any) -> Any:
+    """A choice stored before it stopped being offered (an ``orgs`` policy):
+    shown as the first choice, which is how it behaves."""
+    if switch.choices and value not in switch.choices:
+        return switch.choices[0]
+    return value
 
 
 def update(
@@ -190,6 +208,8 @@ def update(
     for key, value in changes.items():
         if key not in SWITCHES:
             raise ValueError(f"Unknown setting '{key}'")
+        if not SWITCHES[key].offered and value is not None:
+            raise ValueError(f"'{key}' is not offered on this server yet")
         try:
             validated[key] = None if value is None else SWITCHES[key].validate(value)
         except ValueError as exc:
@@ -230,11 +250,6 @@ def allow_signup() -> bool:
     """Whether anyone at all may sign up: the login page's "a first sign-in
     creates your account" (and the SSO sign-ups', which know no organisation)."""
     return signup_policy() == SIGNUP_OPEN
-
-
-def signup_possible() -> bool:
-    """Whether some new account may still be created (an invitation, an org)."""
-    return signup_policy() != SIGNUP_CLOSED or bool(get("signup_usernames"))
 
 
 def check_signup(

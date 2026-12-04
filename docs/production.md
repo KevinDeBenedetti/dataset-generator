@@ -63,7 +63,8 @@ What a deployment runs, from the server image:
 | Migration Job | `python -m server.cli migrate`                       | runs once per release, before the pods roll    |
 
 Set `RUN_MIGRATIONS_ON_STARTUP=false` on the API and the worker when a Job migrates.
-Containers run as uid 10001 and need no writable root filesystem.
+Containers run as uid 10001 and need no writable root filesystem, apart from the
+[draft store](#draft-store).
 `HF_HUB_OFFLINE` must stay unset (uploads and token checks need the Hub). Leave
 `ENVIRONMENT` unset (= production), and do not set `ALLOW_ENV_CREDENTIALS`: it
 no longer exists — production lends the server's keys for one thing only. With `SERVER_LLM_FOR_ADMINS=true`, admins who saved no
@@ -84,3 +85,17 @@ needs only `API_INTERNAL_URL` (the API's in-cluster URL).
 [Vector collections](./collections.md) are off until the API and the worker get
 `QDRANT_URL` (and `QDRANT_API_KEY`); they embed on the users' endpoints, so
 nothing more is needed.
+
+## Draft store
+
+A recipe run's rows, what its connector fetched and an uploaded data source's
+file live in the **draft store**, `DRAFT_STORE_URL` (`file:///data/drafts` by
+default, see [Storage](./storage.md)). The API and the worker both read and
+write it: the worker fetches and builds a draft, the API previews, reviews and
+publishes it. Mount one persistent volume at `/data/drafts` on both, with an
+access mode that lets every pod reach it (`ReadWriteMany` when the API and the
+worker can run on different nodes), writable by uid 10001 (`fsGroup: 10001`).
+Without it, drafts are lost on restart, or one pod never sees the other's.
+Size it from `QUOTA_DRAFT_BYTES_PER_USER` (2 GB a user by default) times the
+active users; the worker deletes finished runs' folders every hour and any
+older than `DRAFT_RETENTION_DAYS` (14 by default).

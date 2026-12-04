@@ -4,7 +4,7 @@ title: Getting Started
 
 # Getting Started
 
-Dataset Generator mines uploaded files, web pages or GitHub repositories and
+Dataset Generator mines uploaded files, web pages and open data sources and
 turns them into question/answer datasets via LLMs. Hugging Face is the source of
 truth: a dataset is generated as a draft, reviewed, then published to the Hub,
 where the app reads it back.
@@ -136,7 +136,7 @@ make dev        # start the stack (foreground, live logs)
 make down       # stop and remove the containers
 make reset      # delete every volume (the database included) and rebuild
 make logs       # stream logs from all containers
-make clean      # remove containers, caches, lockfiles and virtualenvs
+make clean      # stop containers (volumes kept), delete node_modules, .venv, __pycache__, .pytest_cache and .ruff_cache (lockfiles kept)
 make dev-local  # run the API alone with uvicorn --reload, no Docker
 make test       # run the test suite with an HTML coverage report
 ```

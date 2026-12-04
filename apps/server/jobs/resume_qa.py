@@ -63,7 +63,7 @@ logger = logging.getLogger(__name__)
 
 RESUME_JOB_ID = "resume-qa"
 SOURCE = "resume"
-# The deterministic pairs' category: rebuilt every run, never carried over.
+# The facts' category (GLOSSARY.md): rebuilt every run, never carried over.
 FACTS_CATEGORY = "profile"
 LANGUAGES = ("auto", "en", "fr")
 

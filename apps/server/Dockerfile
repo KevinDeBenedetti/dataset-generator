@@ -1,14 +1,15 @@
 # syntax=docker/dockerfile:1
 
+# uv, for the stages that install or sync (dependencies, dev): prod runs from
+# the virtualenv and gets no installer. Pinned by tag and digest (Renovate
+# bumps both); `latest` would change the build under us.
+FROM ghcr.io/astral-sh/uv:0.13.6@sha256:af22a52f5eafef3d78e551599d405c02df61919d18028f0cea8eda93bc9986d0 AS uv
+
 # =============================================================================
 # Stage: base
-# Base configuration with UV
+# Base configuration shared by every stage
 # =============================================================================
 FROM python:3.14-slim@sha256:9aaa474097d094040649f2162a627c0049b408f52138d980916788d80f04802f AS base
-
-# Pinned by tag and digest (Renovate bumps both); `latest` would change the
-# build under us.
-COPY --from=ghcr.io/astral-sh/uv:0.13.6@sha256:af22a52f5eafef3d78e551599d405c02df61919d18028f0cea8eda93bc9986d0 /uv /uvx /bin/
 
 ENV DEBIAN_FRONTEND=noninteractive \
     UV_LINK_MODE=copy \
@@ -26,6 +27,8 @@ WORKDIR /app
 # =============================================================================
 FROM base AS dependencies
 
+COPY --from=uv /uv /uvx /bin/
+
 # Copy only dependency files to maximize cache
 COPY pyproject.toml uv.lock ./
 
@@ -39,8 +42,12 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # =============================================================================
 FROM base AS dev
 
+COPY --from=uv /uv /uvx /bin/
+
+# The port uvicorn listens on: set once, read by EXPOSE and the command.
 ARG APP_PORT=8000
-ENV PYTHON_ENV=development
+ENV PYTHON_ENV=development \
+    PORT=${APP_PORT}
 
 # curl for the healthcheck. This layer only depends on `base`, so it stays
 # cached across Python dependency and source changes. The apt cache mounts keep
@@ -67,7 +74,7 @@ EXPOSE ${APP_PORT}
 # the read-only pyproject.toml/uv.lock mounts and is a no-op when already synced.
 # Then --reload-dir limits the watcher to the source so it does not watch
 # /app/.venv (thousands of files, churned by bytecode writes).
-CMD ["sh", "-c", "uv sync --frozen --no-dev && exec uv run --no-sync uvicorn server.main:app --host 0.0.0.0 --port 8000 --reload --reload-dir /app/server"]
+CMD ["sh", "-c", "uv sync --frozen --no-dev && exec uv run --no-sync uvicorn server.main:app --host 0.0.0.0 --port ${PORT} --reload --reload-dir /app/server"]
 
 # =============================================================================
 # Stage: prod
@@ -78,6 +85,8 @@ CMD ["sh", "-c", "uv sync --frozen --no-dev && exec uv run --no-sync uvicorn ser
 # =============================================================================
 FROM base AS prod
 
+# The port uvicorn listens on: set once, read by EXPOSE, the healthcheck and
+# the command.
 ARG APP_PORT=8000
 
 # pip goes too: the app runs from the uv virtualenv copied below, and the
@@ -100,7 +109,8 @@ ENV PATH=/app/.venv/bin:$PATH \
     HOME=/home/app \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    WEB_CONCURRENCY=1
+    WEB_CONCURRENCY=1 \
+    PORT=${APP_PORT}
 
 COPY --from=dependencies /app/.venv /app/.venv
 # The package lives at /app/server (PYTHONPATH=/app); alembic.ini's
@@ -112,10 +122,10 @@ EXPOSE ${APP_PORT}
 
 # Liveness only (no database): readiness is GET /ready, wired in the chart.
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+    CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ['PORT']}/health\", timeout=2)"]
 
 ENTRYPOINT ["tini", "--"]
 # --proxy-headers trusts X-Forwarded-* from FORWARDED_ALLOW_IPS (set it to the
 # ingress's address, or rate limits see the proxy's IP for every client).
 # Each uvicorn worker is a process of its own: keep WEB_CONCURRENCY small.
-CMD ["sh", "-c", "exec uvicorn server.main:app --host 0.0.0.0 --port 8000 --proxy-headers --workers ${WEB_CONCURRENCY}"]
+CMD ["sh", "-c", "exec uvicorn server.main:app --host 0.0.0.0 --port ${PORT} --proxy-headers --workers ${WEB_CONCURRENCY}"]

@@ -197,6 +197,30 @@ def test_file_mode_reads_the_csv_with_the_profile_hints(web, tmp_path):
     assert DatagouvConnector().fingerprint(result).startswith("sha1:36bd88c5")
 
 
+def _gz_resource(web, body: bytes):
+    import gzip
+
+    dataset = load("dataset.json")
+    dataset["resources"][0]["format"] = "csv.gz"
+    web.add_json(f"https://www.data.gouv.fr/api/1/datasets/{DATASET_ID}/", dataset)
+    web.routes[CSV_URL] = lambda r: httpx2.Response(200, content=gzip.compress(body))
+
+
+def test_a_csv_gz_resource_is_unzipped(web, tmp_path):
+    _gz_resource(web, b"a;b\n1;2\n")
+    result = fetch({"dataset_id": DATASET_ID, "resource_id": CSV_ID}, tmp_path)
+    assert result.format == "csv"
+    assert [f.name for f in (tmp_path / "raw").iterdir()] == ["resource.csv"]
+
+
+def test_an_over_limit_csv_gz_leaves_nothing_in_the_run(web, tmp_path):
+    """The partial resource.csv and the .gz would count against the quota (#372)."""
+    _gz_resource(web, b"a;b\n" + b"1;2\n" * 600_000)  # 2.4 MB unzipped
+    with pytest.raises(ConnectorError, match="larger than 1 MB once unzipped"):
+        fetch({"dataset_id": DATASET_ID, "resource_id": CSV_ID}, tmp_path, 1024**2)
+    assert list((tmp_path / "raw").iterdir()) == []
+
+
 def test_a_redirect_to_static_data_gouv_is_followed(web, tmp_path):
     short = f"https://www.data.gouv.fr/fr/datasets/r/{CSV_ID}"
     dataset = load("dataset.json")

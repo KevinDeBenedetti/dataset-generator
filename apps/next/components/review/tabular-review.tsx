@@ -8,11 +8,11 @@ import type { TabularDraft } from '@/api/sdk'
 import {
   useDraftRows,
   useReviewDraft,
-  useSaveRecipeSteps,
+  useAddRecipeStep,
   useTabularDraft,
 } from '@/hooks/use-tabular-review'
 import { cn } from '@/lib/utils'
-import { percent, reviewState, withStep } from './review-state'
+import { percent, reviewState } from './review-state'
 
 const TABS = ['schema', 'sample', 'quality', 'changes'] as const
 type Tab = (typeof TABS)[number]
@@ -184,8 +184,9 @@ function SampleTab({ draft }: { draft: TabularDraft }) {
 function QualityTab({ draft }: { draft: TabularDraft }) {
   const t = useTranslations('review.tabular')
   const locale = useLocale()
-  const save = useSaveRecipeSteps()
-  const [steps, setSteps] = useState(draft.steps)
+  const save = useAddRecipeStep()
+  // The recipe's steps once a mask was added (the run's until then).
+  const [steps, setSteps] = useState<Record<string, unknown>[]>(draft.steps)
   const report = draft.quality_report
   const s = report.structure
   return (
@@ -223,12 +224,11 @@ function QualityTab({ draft }: { draft: TabularDraft }) {
                           className="btn btn-outline btn-sm"
                           disabled={!draft.recipe_id || added || save.isPending}
                           onClick={() => {
-                            const next = withStep(steps, c.suggested_step)
                             save.mutate(
-                              { recipeId: draft.recipe_id ?? '', steps: next },
+                              { recipeId: draft.recipe_id ?? '', step: c.suggested_step },
                               {
-                                onSuccess: () => {
-                                  setSteps(next)
+                                onSuccess: (recipe) => {
+                                  setSteps(recipe.steps)
                                   toast.success(t('maskAdded'))
                                 },
                                 onError: (e: Error) => toast.error(e.message),

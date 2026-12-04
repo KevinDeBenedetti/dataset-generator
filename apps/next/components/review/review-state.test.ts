@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { TabularDraft } from '../../api/sdk'
-import { percent, reviewState, withStep } from './review-state'
+import { percent, reviewState } from './review-state'
 
 function draft(overrides: Partial<TabularDraft>): TabularDraft {
   return {
@@ -53,15 +53,6 @@ describe('reviewState', () => {
     expect(reviewState(draft({ status: 'rejected' })).canReject).toBe(false)
     expect(reviewState(draft({ status: 'published' })).canApprove).toBe(false)
     expect(reviewState(undefined).canApprove).toBe(false)
-  })
-})
-
-describe('withStep', () => {
-  it('adds a step once', () => {
-    const mask = { op: 'mask', column: 'email', method: 'hash' }
-    const once = withStep([], mask)
-    expect(once).toEqual([mask])
-    expect(withStep(once, { ...mask })).toEqual([mask])
   })
 })
 

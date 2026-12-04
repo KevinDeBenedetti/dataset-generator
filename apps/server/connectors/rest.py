@@ -18,7 +18,7 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, TextIO, Tuple, cast
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
@@ -112,7 +112,8 @@ class RestConfig(BaseModel):
     pagination: Pagination = Field(default_factory=Pagination)
     max_pages: int = Field(200, ge=1, le=1000)
     max_records: int = Field(1_000_000, ge=1, le=10_000_000)
-    rate_limit_per_s: float = Field(5.0, gt=0, le=50)
+    # At least one call every 100 s: a page never waits longer (#367).
+    rate_limit_per_s: float = Field(5.0, ge=0.01, le=50)
     producer: Optional[str] = Field(None, max_length=200)
     # The ready-made preset this config came from (connectors/presets): its
     # rate limit and depth cap hold even when the config is edited.
@@ -308,7 +309,9 @@ class RestConnector:
                     break
                 params = {**params, p.page_param: int(params[p.page_param]) + 1}
             elif p.type == "offset":
-                if len(found) < p.size:
+                # A short page ends it only when the API was told the size:
+                # one that ignores it pages on until an empty page (#365).
+                if p.size_param and len(found) < p.size:
                     break
                 params = {
                     **params,
@@ -322,12 +325,15 @@ class RestConnector:
                 ):
                     break
                 params = {**params, p.cursor_param: str(cursor)}
+            # A next link may be relative (RFC 8288): resolved against the
+            # page it came from before the same-site check (#366).
             elif p.type == "link_header":
-                url = _next_link(answer.get("Link", ""))
+                nxt = _next_link(answer.get("Link", ""))
+                url = urljoin(url, nxt) if nxt else None
                 params = {}  # the next link carries its own query
             elif p.type == "next_url":
                 nxt = json_path(data, p.next_url_path or "$")
-                url = nxt if isinstance(nxt, str) and nxt else None
+                url = urljoin(url, nxt) if isinstance(nxt, str) and nxt else None
                 params = {}
             if url and not http.same_site(cfg.url, url):
                 raise ConnectorError(

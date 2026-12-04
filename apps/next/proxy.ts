@@ -68,10 +68,11 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL('/dashboard', request.url))
   }
 
-  // Protected route without a session → bounce to /login (remember where).
+  // Protected route without a session → bounce to /login (remember where, its
+  // query string included: safeRedirectPath keeps it on the way back).
   if (!isPublic && !isAuthenticated) {
     const loginUrl = new URL('/login', request.url)
-    loginUrl.searchParams.set('from', pathname)
+    loginUrl.searchParams.set('from', pathname + request.nextUrl.search)
     return NextResponse.redirect(loginUrl)
   }
 

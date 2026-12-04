@@ -13,8 +13,8 @@ dependencies = [
     # client is built on it. The app's own HTTP calls use httpx2 below.
     "httpx>=0.28.1",
     # The HTTP stack of openai 3.x, and of every client the app builds: the
-    # outbound-request guard (core/net.py), GitHub, Reactive Resume, the key
-    # checks and the reindex call.
+    # outbound-request guard (core/net.py), the data-source connectors, Reactive
+    # Resume, the key checks and the reindex call.
     "httpx2>=2.13.1",
     # Capped below 4.0 until the provider (services/providers/openai.py) is
     # checked against the 4.x client.
@@ -65,13 +65,17 @@ dependencies = [
     # XLSX data sources: DuckDB's excel extension is not bundled (it would be
     # downloaded at runtime), so a sheet is read with openpyxl — which parses
     # the untrusted workbook XML through defusedxml once it is installed.
-    "openpyxl>=3.1.5",
+    # Capped below 4.0 until engine/load.py is checked against it.
+    "openpyxl>=3.1.5,<4",
     "defusedxml>=0.7.1",
-    # The front matter of a tabular dataset's card (hub/card.py).
-    "pyyaml>=6.0.3",
+    # The front matter of a tabular dataset's card (hub/card.py). Capped below
+    # 7.0 until checked against it.
+    "pyyaml>=6.0.3,<7",
     # SQL dump data sources (connectors/sql_dump.py): each statement is parsed
     # in the dump's dialect and written back as DuckDB SQL, never run as sent.
-    "sqlglot>=30.0.0",
+    # Capped below 31: its majors change the parsed tree; the dump tests
+    # (tests/connectors/test_sql_dump.py) pass on 30.x.
+    "sqlglot>=30.0.0,<31",
 ]
 
 [dependency-groups]

@@ -79,7 +79,8 @@ class Preset:
 
     def _form_schema(self, locale: str, key: str) -> Dict[str, Any]:
         """The form's JSON Schema, each field's title and description in
-        ``locale``."""
+        ``locale``, and a label for each choice of a select (``x-labels``,
+        value -> label, #354): the picker shows the label and sends the value."""
         schema = self.form.model_json_schema()
         for name, field_ in (schema.get("properties") or {}).items():
             for part in ("title", "description"):
@@ -87,7 +88,28 @@ class Preset:
                     field_[part] = tr(
                         locale, f"{key}.fields.{name}.{part}", field_[part]
                     )
+            values = _choices(field_)
+            if values:
+                english = field_.get("x-labels") or {}
+                field_["x-labels"] = {
+                    value: tr(
+                        locale,
+                        f"{key}.fields.{name}.options.{value}",
+                        english.get(value, value),
+                    )
+                    for value in values
+                }
         return schema
+
+
+def _choices(field_: Dict[str, Any]) -> List[str]:
+    """The enum of a form field (an optional one is ``anyOf [enum, null]``)."""
+    if "enum" in field_:
+        return list(field_["enum"])
+    for option in field_.get("anyOf") or []:
+        if "enum" in option:
+            return list(option["enum"])
+    return []
 
 
 def _all() -> Dict[str, Preset]:

@@ -1,6 +1,6 @@
 # dataset-generator
 
-Builds question/answer datasets from GitHub profiles, resumes, files and web pages, and keeps them as private dataset repos on the Hugging Face Hub.
+Builds question/answer datasets from data sources, resumes, files and web pages, and keeps them as private dataset repos on the Hugging Face Hub.
 
 ## Language
 
@@ -29,7 +29,7 @@ The making of a dataset's next version from the published one: pairs of unchange
 _Avoid_: pipeline, generation run, sync
 
 **Source**:
-One piece of text a Q&A job generates pairs from and tracks for changes, such as a repository's overview, one documentation file or one resume item.
+One piece of text a Q&A job generates pairs from and tracks for changes, such as one documentation file, one web page, one resume item or one batch of a data source's rows.
 _Avoid_: input, document, chunk
 
 **Fact**:
@@ -46,6 +46,10 @@ _Avoid_: job pair, managed row
 A row of a dataset that the Q&A job publishing it did not generate, such as a pair added from a file; the job carries it through unchanged.
 _Avoid_: external pair, unknown row
 
+**Expected row**:
+In a retrieval test, the row a query was taken from: the hit the collection should return for it.
+_Avoid_: own row (a Q&A job's row), source row, target row
+
 ### Building a dataset from data
 
 **Data source**:
@@ -57,7 +61,7 @@ The code that fetches a data source's rows and reports their provenance.
 _Avoid_: adapter, importer, plugin
 
 **Recipe**:
-What to do with a data source: its steps, its output kind (table, Q&A or corpus), its target Hub dataset repo and its schedule. Today's GitHub recipe becomes a recipe whose data source is GitHub.
+What to do with a data source: its steps, its output kind (table, Q&A or corpus), its target Hub dataset repo and its schedule.
 _Avoid_: pipeline, job, config
 
 **Step**:
@@ -71,6 +75,10 @@ _Avoid_: metadata, origin, lineage
 **Fingerprint**:
 The value that tells whether a data source changed since a recipe's last run.
 _Avoid_: hash (alone), version, etag
+
+**Run fingerprint**:
+What a recipe run's draft depends on: the data source's fingerprint plus the recipe (its steps, output, model, target and visibility). A scheduled run whose run fingerprint matches the last draft's builds nothing.
+_Avoid_: fingerprint (alone) for it, draft hash
 
 **Tabular draft**:
 A draft whose rows are a Parquet file, reviewed as a whole before publication.

@@ -381,18 +381,25 @@ async def _run_tabular_recipe(
 
     opts = TabularRecipeOptions.model_validate(options.model_dump())
     run_id = current_run_id() or ""
-    draft = await run_recipe(creds, opts.recipe_id, run_id, progress)
-    if opts.scheduled and draft.get("fingerprint") == draft.get("previous_fingerprint"):
-        # Fetched, and the same as last time (a source with no cheap check):
-        # nothing to review, nothing to publish.
+    draft = await run_recipe(
+        creds, opts.recipe_id, run_id, progress, skip_unchanged=opts.scheduled
+    )
+    if draft.get("unchanged"):
+        # Fetched, and the same data and recipe as the last draft (a data
+        # source with no cheap check): nothing to review, nothing to publish.
         return JobOutcome(
             result=JobResult(
                 dry_run=True,
                 metrics=[("Unchanged", "the data source has not changed")],
             )
         )
+    waiting: List[str] = []
     if opts.scheduled and opts.publish and draft.get("kind") in ("table", "corpus"):
-        published = await publish_scheduled(creds, run_id, draft)
+        published, why = await publish_scheduled(creds, run_id, draft)
+        if why:
+            # Not published (a refusal, or the Hub's error): the draft waits
+            # for a review, and the run says why (#361).
+            waiting.append(why)
         if published:
             return JobOutcome(
                 result=JobResult(
@@ -420,6 +427,7 @@ async def _run_tabular_recipe(
                     else []
                 ),
             ],
+            errors=waiting,
         ),
         draft=draft,
     )

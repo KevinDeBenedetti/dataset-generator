@@ -42,6 +42,8 @@ Dialect = Literal["postgres", "mysql", "sqlite"]
 MAX_STATEMENTS = 2_000_000
 # Rows of a COPY block loaded at once.
 COPY_BATCH = 50_000
+# Value tuples of an INSERT … VALUES loaded by one statement (#356).
+INSERT_BATCH = 1_000
 
 
 class SqlDumpTable(BaseModel):
@@ -68,7 +70,8 @@ def is_dump(filename: str) -> bool:
 # ─── Reading the dump ────────────────────────────────────────────────────────
 
 # Characters read at once. A dump is read in two passes, checked then loaded,
-# and neither keeps more of it than the statement at hand and one chunk.
+# and neither keeps more of it than the statement at hand — of an INSERT …
+# VALUES, the row at hand — and one chunk.
 CHUNK = 1 << 20
 
 
@@ -118,10 +121,10 @@ def detect_dialect(text: str) -> Dialect:
 
 
 # What may sit between statements, or inside one without ending it.
-def _token_re(dialect: Dialect) -> "re.Pattern[str]":
-    """Quotes, comments and ``;``. Each token that starts always matches (an
-    unterminated one runs to the end of the text), so a search stays linear
-    whatever the dump holds."""
+def _token_re(dialect: Dialect, parens: bool = False) -> "re.Pattern[str]":
+    """Quotes, comments and ``;`` (and parentheses with ``parens``). Each
+    token that starts always matches (an unterminated one runs to the end of
+    the text), so a search stays linear whatever the dump holds."""
     quote = (
         r"'(?:[^'\\]|\\.|'')*(?:'|\Z)"
         if dialect == "mysql"
@@ -139,6 +142,7 @@ def _token_re(dialect: Dialect) -> "re.Pattern[str]":
             if dialect == "postgres"
             else ""
         )
+        + (r"|[()]" if parens else "")
         + r"|;",
         re.S,
     )
@@ -155,6 +159,31 @@ _COPY_STDIN = re.compile(
     r"^COPY\s+(?P<table>[\w.\"]+)\s*(?:\((?P<cols>[^)]*)\))?\s+FROM\s+stdin\b",
     re.I,
 )
+
+
+# An INSERT whose rows are read one by one (#356): a plain header up to VALUES,
+# so mysqldump's extended inserts never sit whole in memory. Any other INSERT
+# is read as one statement.
+_IDENT = r'(?:"(?:[^"]|"")*"|`(?:[^`]|``)*`|[\w$]+)'
+_INSERT_START = re.compile(r"(?:INSERT|REPLACE)\b", re.I)
+_INSERT_HEAD = re.compile(
+    rf"(?:INSERT|REPLACE)\s+(?:IGNORE\s+)?INTO\s+(?P<table>(?:{_IDENT}\s*\.\s*)*{_IDENT})"
+    rf"\s*(?:\((?P<cols>\s*{_IDENT}(?:\s*,\s*{_IDENT})*\s*)\))?\s*VALUES\b",
+    re.I,
+)
+# How much of an INSERT is read to find its VALUES before it is read whole.
+_HEAD_MAX = 64 * 1024
+
+
+@dataclass
+class Values:
+    table: str
+    columns: List[str]
+    # Each row's text, ``(…)``, read as it is taken: take them before the next
+    # statement. ``steps`` turns them into DuckDB SQL, checked.
+    rows: Iterator[str] = field(default_factory=lambda: iter(()))
+    # The DuckDB ``INSERT INTO … (…)`` the rows go into (set by ``steps``).
+    sql: str = ""
 
 
 @dataclass
@@ -207,8 +236,8 @@ class _Scanner:
             raise ConnectorError("The dump took too long to read")
 
     def statements(
-        self, token: "re.Pattern[str]"
-    ) -> Iterator[Tuple[str, Optional[Copy]]]:
+        self, token: "re.Pattern[str]", tuple_token: "re.Pattern[str]"
+    ) -> Iterator[Tuple[str, Optional[Union[Copy, Values]]]]:
         # Nothing but blanks and comments since the statement began.
         fresh = True
         while True:
@@ -218,6 +247,35 @@ class _Scanner:
                 at = _skip_space(buf, self.pos)
                 if at == len(buf) and self.more():
                     continue
+                if len(buf) - at < len("REPLACE ") and self.more():
+                    continue
+                if _INSERT_START.match(buf, at):
+                    head = _INSERT_HEAD.match(buf, at)
+                    if (
+                        head is None
+                        and len(buf) - at < _HEAD_MAX
+                        and buf.find(";", at) < 0
+                        and self.more()
+                    ):
+                        continue
+                    if head is not None:
+                        self.pos = self.start = head.end()
+                        rows = self.value_rows(tuple_token)
+                        yield (
+                            buf[at : head.end()],
+                            Values(
+                                table=_unquote(head.group("table")),
+                                columns=[
+                                    _unquote(c.strip())
+                                    for c in (head.group("cols") or "").split(",")
+                                    if c.strip()
+                                ],
+                                rows=rows,
+                            ),
+                        )
+                        for _ in rows:
+                            pass
+                        continue
                 if buf.startswith("\\", at):
                     eol = buf.find("\n", at)
                     if eol < 0 and self.more():
@@ -271,6 +329,54 @@ class _Scanner:
         if tail:
             yield tail, None
 
+    def value_rows(self, token: "re.Pattern[str]") -> Iterator[str]:
+        """The value tuples of the INSERT after ``pos``, each ``(…)`` as
+        written, up to the ``;`` that ends it."""
+        while True:
+            # A tuple, then a comma before the next one or the end.
+            at = self._next_char()
+            if at is None or self.buf[at] != "(":
+                raise ConnectorError(_after_values(self.buf, at))
+            self.pos = self.start = at
+            depth = 0
+            while True:
+                match = token.search(self.buf, self.pos)
+                if (match is None or match.end() == len(self.buf)) and self.more():
+                    continue
+                if match is None or match.group(0) == ";":
+                    raise ConnectorError(
+                        "A row of an INSERT of the dump never closes its parenthesis"
+                    )
+                self.pos = match.end()
+                piece = match.group(0)
+                depth += piece == "("
+                depth -= piece == ")"
+                if depth == 0:
+                    break
+            row = self.buf[self.start : self.pos]
+            self.start = self.pos
+            self.tick()
+            yield row
+            at = self._next_char()
+            if at is None:
+                return  # the dump's last statement, with no ;
+            if self.buf[at] == ";":
+                self.pos = self.start = at + 1
+                return
+            if self.buf[at] != ",":
+                raise ConnectorError(_after_values(self.buf, at))
+            self.pos = self.start = at + 1
+
+    def _next_char(self) -> Optional[int]:
+        """Where the next non-blank character is, or None at the dump's end."""
+        while True:
+            at = _skip_space(self.buf, self.pos)
+            if at < len(self.buf):
+                return at
+            if not self.more():
+                self.pos = self.start = len(self.buf)
+                return None
+
     def copy_rows(self) -> Iterator[List[Optional[str]]]:
         """The rows of the COPY block after ``pos``, up to its ``\\.`` line."""
         while (newline := self.buf.find("\n", self.pos)) < 0:
@@ -302,11 +408,23 @@ def statements(
     source: Union[str, Iterable[str]],
     dialect: Dialect,
     deadline: Optional[float] = None,
-) -> Iterator[Tuple[str, Optional[Copy]]]:
+) -> Iterator[Tuple[str, Optional[Union[Copy, Values]]]]:
     """The dump's statements — ``source`` is its text or its chunks — comments
-    dropped; a ``COPY … FROM stdin`` comes with its data rows, read as they
-    are taken. A psql meta-command other than pg_dump's own is refused here."""
-    return _Scanner(source, deadline).statements(_token_re(dialect))
+    dropped; a ``COPY … FROM stdin`` comes with its data rows, and an ``INSERT
+    … VALUES`` with its value tuples (the statement is then its header), read
+    as they are taken. A psql meta-command other than pg_dump's own is
+    refused here."""
+    return _Scanner(source, deadline).statements(
+        _token_re(dialect), _token_re(dialect, parens=True)
+    )
+
+
+def _after_values(buf: str, at: Optional[int]) -> str:
+    words = " ".join(buf[at : at + 60].split()[:3]) if at is not None else "nothing"
+    return (
+        f"An INSERT of the dump has something after its values ({words}): "
+        "only plain rows are loaded"
+    )
 
 
 def _skip_space(text: str, pos: int) -> int:
@@ -451,6 +569,16 @@ def steps(
     for count, (stmt, copy) in enumerate(statements(source, dialect, deadline)):
         if count >= MAX_STATEMENTS:
             raise ConnectorError(f"The dump has more than {MAX_STATEMENTS} statements")
+        if isinstance(copy, Values):
+            if _SKIPPED.match(stmt):
+                continue
+            created = widths.get(copy.table.lower())
+            if created is None:
+                raise ConnectorError(
+                    f"INSERT into '{copy.table}', a table the dump never creates"
+                )
+            yield "values", _checked_values(copy, created, dialect)
+            continue
         if copy is not None:
             created = widths.get(copy.table.lower())
             if created is None:
@@ -502,6 +630,116 @@ def steps(
         raise ConnectorError("The dump creates no table")
 
 
+def _checked_values(values: Values, created: int, dialect: Dialect) -> Values:
+    """``values`` with its DuckDB ``INSERT`` header, each row turned into
+    DuckDB SQL as it is read: literals only, as many as the table expects."""
+    from server.engine.session import quote_ident
+
+    width = len(values.columns) or created
+    into = quote_ident(values.table)
+    if values.columns:
+        into += " (" + ", ".join(quote_ident(c) for c in values.columns) + ")"
+    return Values(
+        table=values.table,
+        columns=values.columns,
+        rows=(_row_sql(values.table, row, width, dialect) for row in values.rows),
+        sql=f"INSERT INTO {into} VALUES ",
+    )
+
+
+# A plain literal of a value tuple, read without sqlglot: a number, NULL, a
+# boolean or a quoted string (MySQL's with its backslash escapes).
+_NUMBER = r"[-+]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][-+]?\d+)?"
+_KEYWORD = r"(?i:NULL|TRUE|FALSE)"
+_PLAIN = {
+    "mysql": re.compile(
+        rf"\s*(?:(?P<num>{_NUMBER})|(?P<kw>{_KEYWORD})|'(?P<my>(?:[^'\\]|\\.|'')*)')\s*(?P<sep>,|\Z)",
+        re.S,
+    ),
+    "std": re.compile(
+        rf"\s*(?:(?P<num>{_NUMBER})|(?P<kw>{_KEYWORD})|'(?P<std>(?:[^']|'')*)')\s*(?P<sep>,|\Z)",
+        re.S,
+    ),
+}
+# MySQL's escapes that mean one plain character; any other (\0, \Z, \%, \_)
+# goes through sqlglot.
+_MYSQL_ESCAPES = {"'": "'", '"': '"', "\\": "\\", "n": "\n", "r": "\r", "t": "\t"}
+_MYSQL_ESCAPE = re.compile(r"\\(.)|''", re.S)
+
+
+def _plain_row(row: str, dialect: Dialect) -> Optional[Tuple[str, int]]:
+    """A tuple of plain literals as DuckDB SQL, with its number of values;
+    None when it holds anything else (sqlglot reads it then)."""
+    inner = row[1:-1]
+    if not inner.strip():
+        return None
+    pattern = _PLAIN["mysql" if dialect == "mysql" else "std"]
+    out: List[str] = []
+    pos = 0
+    while pos < len(inner):
+        match = pattern.match(inner, pos)
+        if match is None:
+            return None
+        if match.group("num") is not None or match.group("kw") is not None:
+            out.append(match.group("num") or match.group("kw"))
+        elif "std" in match.groupdict():
+            out.append(f"'{match.group('std')}'")  # quoted as DuckDB quotes
+        else:
+            text = match.group("my")
+            # \' and '' both mean a quote: decoded in one pass.
+            pieces = _MYSQL_ESCAPE.findall(text)
+            if any(p and p not in _MYSQL_ESCAPES for p in pieces):
+                return None
+            text = _MYSQL_ESCAPE.sub(
+                lambda m: _MYSQL_ESCAPES[m.group(1)] if m.group(1) else "'", text
+            )
+            out.append("'" + text.replace("'", "''") + "'")
+        pos = match.end()
+        if match.group("sep") == "," and pos == len(inner):
+            return None  # a trailing comma
+    return "(" + ", ".join(out) + ")", len(out)
+
+
+def _row_sql(table: str, row: str, width: int, dialect: Dialect) -> str:
+    """One value tuple of an INSERT as DuckDB SQL; a ConnectorError when it
+    is not literals only. Plain literals are read here; any other tuple gets
+    its own small sqlglot tree, never the statement's."""
+    import sqlglot
+    from sqlglot import exp
+    from sqlglot.errors import SqlglotError
+
+    plain = _plain_row(row, dialect)
+    if plain is not None:
+        sql, count = plain
+        if count != width:
+            raise ConnectorError(
+                f"A row of an INSERT into '{table}' does not have {width} values"
+            )
+        return sql
+
+    try:
+        tree = sqlglot.parse_one(f"INSERT INTO t VALUES {row}", read=dialect)
+    except SqlglotError as exc:
+        raise ConnectorError(
+            f"A row of an INSERT into '{table}' could not be read: "
+            f"{str(exc).splitlines()[0][:120]}"
+        ) from None
+    values = tree.args.get("expression")
+    if not isinstance(values, exp.Values) or len(values.expressions) != 1:
+        raise ConnectorError(_refusal(f"INSERT INTO {table}"))
+    if not _literal_only(values):
+        raise ConnectorError(
+            "An INSERT of the dump computes its values (a function or a "
+            "query): only literal values are loaded"
+        )
+    one = values.expressions[0]
+    if len(one.expressions) != width:
+        raise ConnectorError(
+            f"A row of an INSERT into '{table}' does not have {width} values"
+        )
+    return one.sql(dialect="duckdb")
+
+
 def check(
     source: Union[str, Iterable[str]],
     dialect: Dialect,
@@ -511,10 +749,13 @@ def check(
     blocks would run, or the ConnectorError of the first one refused."""
     counts = {"sql": 0, "copy": 0}
     for kind, step in steps(source, dialect, deadline):
-        counts[kind] += 1
+        counts["copy" if kind == "copy" else "sql"] += 1
         if kind == "copy":
             for row in step.rows:
                 _check_row(step, row)
+        elif kind == "values":
+            for _ in step.rows:  # each row is checked as it is read
+                pass
     return counts
 
 
@@ -541,6 +782,8 @@ def load(
         try:
             if kind == "sql":
                 session.execute(step)
+            elif kind == "values":
+                _load_values(session, step)
             else:
                 _load_copy(session, step)
         except ConnectorError:
@@ -559,6 +802,18 @@ def load(
         )
         for name in names
     ]
+
+
+def _load_values(session: Any, values: Values) -> None:
+    """An INSERT's rows, ``INSERT_BATCH`` at a time as they are read."""
+    batch: List[str] = []
+    for row in values.rows:
+        batch.append(row)
+        if len(batch) >= INSERT_BATCH:
+            session.execute(values.sql + ", ".join(batch))
+            batch = []
+    if batch:
+        session.execute(values.sql + ", ".join(batch))
 
 
 def _load_copy(session: Any, copy: Copy) -> None:

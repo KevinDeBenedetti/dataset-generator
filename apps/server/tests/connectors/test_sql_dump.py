@@ -260,6 +260,131 @@ def test_statements_come_before_the_dump_is_read_whole():
     assert len(pulled) < 1000
 
 
+def test_an_extended_insert_is_read_tuple_by_tuple():
+    """mysqldump's INSERT … VALUES (…),(…),… is read one row at a time
+    (#356): its first row comes before the rest of the statement is read."""
+    pulled = []
+
+    def chunks():
+        yield "CREATE TABLE `t` (`a` int, `b` text);\nINSERT INTO `t` VALUES "
+        for i in range(1_000_000):
+            pulled.append(i)
+            yield f"({i},'r{i}'),"
+        yield "(-1,'end');\n"
+
+    stream = statements(chunks(), "mysql")
+    assert next(stream)[1] is None
+    _, values = next(stream)
+    assert values is not None and values.table == "t"
+    assert next(values.rows) == "(0,'r0')"
+    assert len(pulled) < 1000
+
+
+@pytest.mark.parametrize("size", [1, 2, 5, 64])
+def test_an_extended_insert_read_in_small_chunks_reads_as_a_whole(size):
+    dump = (FIXTURES / "communes_mysql.sql").read_text()
+
+    def read(source):
+        return [
+            (stmt, part and (part.table, part.columns, list(part.rows)))
+            for stmt, part in statements(source, "mysql")
+        ]
+
+    whole = read(dump)
+    assert (
+        "INSERT INTO `communes` VALUES",
+        (
+            "communes",
+            [],
+            [
+                "('29019','Brest',139456)",
+                "('29232','L\\'Île; Tudy',NULL)",
+                "('56121','Lorient',57149)",
+            ],
+        ),
+    ) in whole
+    assert read(_split(dump, size)) == whole
+
+
+def test_an_extended_insert_loads_in_batches(tmp_path, monkeypatch):
+    monkeypatch.setattr("server.connectors.sql_dump.INSERT_BATCH", 3)
+    monkeypatch.setattr("server.connectors.sql_dump.CHUNK", 16)
+    path = tmp_path / "dump.sql"
+    rows = ",".join(f"({i},'name {i}')" for i in range(9))
+    path.write_text(
+        "CREATE TABLE `t` (`id` int, `nom` text);\n"
+        f"INSERT INTO `t` (`id`, `nom`) VALUES {rows},(9,'a,(b); \\'c\\'');\n"
+    )
+    session, _, tables = load_dump(path, tmp_path / "w", LIMITS)
+    try:
+        assert [(t.name, t.rows) for t in tables] == [("t", 10)]
+        assert session.fetchone("SELECT sum(id) FROM t")[0] == 45
+        assert session.fetchone("SELECT nom FROM t WHERE id = 9")[0] == "a,(b); 'c'"
+    finally:
+        session.close()
+
+
+@pytest.mark.parametrize(
+    "dump, error",
+    [
+        (
+            "CREATE TABLE t (a int, b text);\n"
+            "INSERT INTO t VALUES (1, 'x'), (2, read_text('/etc/passwd'));\n",
+            "computes its values",
+        ),
+        (
+            "CREATE TABLE t (a int, b text);\nINSERT INTO t VALUES (1, 'x'), (2);\n",
+            "does not have 2 values",
+        ),
+        (
+            "CREATE TABLE t (a int);\nINSERT INTO other VALUES (1);\n",
+            "never creates",
+        ),
+        (
+            "CREATE TABLE t (a int);\n"
+            "INSERT INTO t VALUES (1) ON DUPLICATE KEY UPDATE a = 2;\n",
+            "after its values",
+        ),
+    ],
+)
+def test_a_bad_extended_insert_is_refused_by_the_check(dump, error):
+    with pytest.raises(ConnectorError, match=error):
+        check(dump, "mysql")
+
+
+@pytest.mark.parametrize(
+    "dialect, rows",
+    [
+        (
+            "mysql",
+            "(1,'a\\'\\'b',NULL),(2,'x''y',-1.5e3),(3,'tab\\there',TRUE),"
+            "(4,'back\\\\slash; (p)',0),(5,'pct\\%',.5),(6,'\\'''',+7)",
+        ),
+        ("postgres", "(1,'it''s',NULL),(2,'back\\slash',-2.25),(3,'(a, b)',false)"),
+    ],
+)
+def test_plain_rows_load_as_sqlglot_reads_them(tmp_path, monkeypatch, dialect, rows):
+    """Rows of plain literals skip sqlglot (#356): they load the same values."""
+    from server.connectors import sql_dump
+
+    path = tmp_path / "dump.sql"
+    path.write_text(
+        f"CREATE TABLE t (id int, s text, v text);\nINSERT INTO t VALUES {rows};\n"
+    )
+
+    def loaded(work):
+        session, _, _ = load_dump(path, tmp_path / work, LIMITS, dialect)
+        try:
+            return session.fetchall("SELECT id, s, v FROM t ORDER BY id")
+        finally:
+            session.close()
+
+    fast = loaded("fast")
+    monkeypatch.setattr(sql_dump, "_plain_row", lambda row, dialect: None)
+    assert fast == loaded("sqlglot")
+    assert fast[0][1] == ("a''b" if dialect == "mysql" else "it's")
+
+
 def test_a_large_copy_block_loads_in_batches(tmp_path, monkeypatch):
     monkeypatch.setattr("server.connectors.sql_dump.COPY_BATCH", 3)
     monkeypatch.setattr("server.connectors.sql_dump.CHUNK", 16)

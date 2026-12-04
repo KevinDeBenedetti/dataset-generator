@@ -256,3 +256,52 @@ def test_the_presets_answer_in_the_requests_language(test_db, client_for):
             assert f"{key}.fields.{name}.title" in french, (preset.id, name)
             if "description" in field:
                 assert f"{key}.fields.{name}.description" in french, (preset.id, name)
+
+
+def test_the_choices_of_a_preset_form_have_labels_in_the_requests_language(
+    test_db, client_for
+):
+    """A select's choices come with a label for each API value (#354): a French
+    user picks "Numéro de rue", and the value sent stays "housenumber"."""
+    from server.connectors.presets import presets
+    from server.core.i18n import catalog
+    from server.services.users import create_user
+
+    alice = create_user(test_db, email="alice@test.local", password="pw12345")
+    api = client_for(alice)
+
+    def field(lang, preset_id, name):
+        resp = api.get("/connectors/rest/presets", headers={"Accept-Language": lang})
+        listed = {p["id"]: p for p in resp.json()["presets"]}
+        return listed[preset_id]["form_schema"]["properties"][name]
+
+    assert field("en", "geo-divisions", "level")["x-labels"] == {
+        "departements": "Départements",
+        "regions": "Regions",
+    }
+    fr_type = field("fr", "adresse-search", "type")
+    assert fr_type["x-labels"]["housenumber"] == "Numéro de rue"
+    assert fr_type["x-labels"]["municipality"] == "Commune"
+    # The values sent are unchanged.
+    assert fr_type["anyOf"][0]["enum"] == [
+        "housenumber",
+        "street",
+        "locality",
+        "municipality",
+    ]
+    # Every choice of every preset has a label, and its French.
+    french = catalog("fr")
+    for preset in presets().values():
+        key = f"connectors.presets.{preset.id}"
+        described = preset.describe("en")["form_schema"]["properties"]
+        for name, prop in described.items():
+            values = prop.get("enum") or next(
+                (a["enum"] for a in prop.get("anyOf", []) if "enum" in a), []
+            )
+            assert set(prop.get("x-labels", {})) == set(values), (preset.id, name)
+            for value in values:
+                assert f"{key}.fields.{name}.options.{value}" in french, (
+                    preset.id,
+                    name,
+                    value,
+                )

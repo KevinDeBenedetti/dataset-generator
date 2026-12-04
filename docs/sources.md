@@ -176,9 +176,14 @@ The `rest` connector reads the JSON pages of one GET endpoint:
 | `total_path`               | Optional: where the API says how many records there are (`$.total`)                                                                                                                                                                             |
 | `pagination`               | `none`, `page` (`page_param`, `start_page`), `offset` (`offset_param`), `cursor` (`cursor_path`, `cursor_param`), `link_header` (the `Link: <…>; rel="next"` header) or `next_url` (`next_url_path`); `size_param` and `size` for the page size |
 | `max_pages`, `max_records` | Where the fetch stops (200 pages, 1 000 000 records by default), with a warning shown in the review                                                                                                                                             |
-| `rate_limit_per_s`         | Requests a second at most (5 by default)                                                                                                                                                                                                        |
+| `rate_limit_per_s`         | Requests a second at most (5 by default, 0.01 to 50); the whole fetch stops at `ENGINE_TIMEOUT_S`                                                                                                                                               |
 | `producer`                 | Who publishes the data, for the card                                                                                                                                                                                                            |
 | `preset`                   | The [ready-made preset](#french-public-apis) it came from: its rate limit and depth cap hold even when the config is edited                                                                                                                     |
+
+With `page` or `offset` paging, a page shorter than `size` is the last one only
+when `size_param` tells the API that size; without it, paging ends on an empty
+page. A relative next link (`Link` header or `next_url`) is read against the
+page it came from.
 
 Requests go through the outbound guard, like a [file at a URL](#file-at-a-url):
 https only, public addresses, a redirect or a next page on the same site only;

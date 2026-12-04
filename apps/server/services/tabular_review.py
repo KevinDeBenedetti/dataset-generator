@@ -10,9 +10,12 @@ quality report fails; a rejection marks the run ``rejected`` and leaves the
 recipe as it is, to be fixed and run again.
 """
 
-from typing import Any, Dict, List, Optional
+import threading
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from typing import Any, Dict, Generator, List, Optional, cast
 
-from sqlalchemy import select
+from sqlalchemy import CursorResult, select, update
 from sqlalchemy.orm import Session
 
 from server.engine.session import EngineError, session
@@ -116,10 +119,10 @@ def get_draft(db: Session, owner_id: str, run_id: str) -> Dict[str, Any]:
         for c in draft.get("schema") or []
     ]
     report = draft.get("quality_report") or {}
-    from server.services.tabular_publish import public_allowed
+    from server.services.tabular_publish import why_not_public
 
     return {
-        "public_refusal": public_allowed(draft),
+        "public_refusal": why_not_public(draft),
         "run_id": run.id,
         "status": run.status,
         "kind": draft.get("kind") or "table",
@@ -186,6 +189,57 @@ def get_rows(
         )
 
 
+def _claim(db: Session, run_id: str) -> None:
+    """Take the draft for publishing (#363): of two approvals at once — a
+    double click, two tabs — one moves it to ``publishing``, the other is
+    refused. The same hand-off as a Q&A draft's (services/jobs.py)."""
+    taken = cast(
+        CursorResult[Any],
+        db.execute(
+            update(JobRun)
+            .where(JobRun.id == run_id, JobRun.status.in_(REVIEWABLE))
+            .values(status="publishing", heartbeat_at=datetime.now(timezone.utc))
+        ),
+    ).rowcount
+    db.commit()
+    if not taken:
+        raise ReviewRefused("This draft is already being published or was reviewed")
+
+
+def _hand_back(db: Session, run_id: str) -> None:
+    """A publication that failed leaves the draft reviewable again."""
+    db.rollback()
+    db.execute(
+        update(JobRun)
+        .where(JobRun.id == run_id, JobRun.status == "publishing")
+        .values(status=REVIEWABLE[0])
+    )
+    db.commit()
+
+
+@contextmanager
+def _beating(run_id: str) -> Generator[None]:
+    """Refresh the run's heartbeat while it publishes: the queue hands a
+    ``publishing`` run that stopped beating back as reviewable
+    (services/queue.py), which a long upload must not look like."""
+    from server.core.config import config
+    from server.services.jobs import _touch_publishing
+
+    stop = threading.Event()
+
+    def beat() -> None:
+        while not stop.wait(config.worker_heartbeat_seconds):
+            _touch_publishing(run_id)
+
+    thread = threading.Thread(target=beat, name=f"beat-{run_id}", daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+
+
 def decide(
     db: Session,
     reviewer: User,
@@ -213,10 +267,15 @@ def decide(
     if decision == ReviewDecision.APPROVED:
         from server.services.tabular_publish import PublishRefused, publish
 
+        _claim(db, run.id)
         try:
-            published = publish(db, creds, run, backend=backend)
-        except PublishRefused as exc:
-            raise ReviewRefused(str(exc)) from None
+            with _beating(run.id):
+                published = publish(db, creds, run, backend=backend)
+        except BaseException as exc:
+            _hand_back(db, run.id)
+            if isinstance(exc, PublishRefused):
+                raise ReviewRefused(str(exc)) from None
+            raise
     review = Review(
         owner_id=reviewer.id,
         run_id=run.id,

@@ -15,12 +15,13 @@ import logging
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from server.connectors import get_connector
 from server.connectors.base import ConnectorError, FetchResult, Limits
 from server.core.config import config
 from server.core.database import get_scoped_db
+from server.core.i18n import translate_message
 from server.engine.load import TABLE, load, load_cached
 from server.engine.profile import preview_rows, profile, write_parquet
 from server.engine.session import EngineError, session
@@ -66,16 +67,20 @@ async def _fetch(
     from server.services.draft_store import get_store
 
     get_store().ensure_quota(owner_id)
-    result = await connector.fetch(
-        owner_id,
-        source["id"],
-        source["config"],
-        creds,
-        dest,
-        Limits(
-            max_bytes=config.data_upload_max_bytes, timeout_s=config.engine_timeout_s
-        ),
+    limits = Limits(
+        max_bytes=config.data_upload_max_bytes, timeout_s=config.engine_timeout_s
     )
+    # The whole fetch, every connector: a slow-drip API or a long rate-limit
+    # sleep would otherwise hold a run slot, or a preview's request (#367).
+    try:
+        async with asyncio.timeout(limits.timeout_s):
+            result = await connector.fetch(
+                owner_id, source["id"], source["config"], creds, dest, limits
+            )
+    except TimeoutError:
+        raise RecipeRunError(
+            f"The data source took more than {limits.timeout_s:g} s to fetch"
+        ) from None
     if source.get("licence") and not result.provenance.licence:
         result.provenance.licence = source["licence"]
     return result
@@ -180,13 +185,77 @@ def _build(
         }
 
 
+def _run_fingerprint(
+    fingerprint: str, recipe: Dict[str, Any], source: Dict[str, Any]
+) -> str:
+    """What a run's draft depends on (#360): the data source's fingerprint,
+    how it is read, and the recipe — its steps, output, model, target and
+    visibility."""
+    material = {
+        "source": fingerprint,
+        "connector": source.get("connector"),
+        "config": source.get("config"),
+        "steps": recipe.get("steps"),
+        "output_kind": recipe.get("output_kind"),
+        "output_options": recipe.get("output_options"),
+        "model_ref": recipe.get("model_ref"),
+        "target_repo": recipe.get("target_repo"),
+        "visibility": recipe.get("visibility"),
+    }
+    text = json.dumps(material, sort_keys=True, default=str)
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _last_run_fingerprint(owner_id: str, recipe_id: str, run_id: str) -> Optional[str]:
+    """The run fingerprint of the recipe's last draft, if it has one (a draft
+    made before #360 has none: the run then goes on)."""
+    from sqlalchemy import select
+
+    from server.models.job_run import JobRun
+
+    with get_scoped_db() as db:
+        for run in db.scalars(
+            select(JobRun)
+            .where(
+                JobRun.owner_id == owner_id,
+                JobRun.job_id == "recipe",
+                JobRun.id != run_id,
+                JobRun.status.in_(("succeeded", "published", "rejected")),
+            )
+            .order_by(JobRun.started_at.desc())
+        ):
+            if (run.options or {}).get("recipe_id") != recipe_id:
+                continue
+            if isinstance(run.draft, dict) and run.draft.get("run_fingerprint"):
+                return run.draft["run_fingerprint"]
+    return None
+
+
+def _base_commit(creds: Credentials, target_repo: str) -> Optional[str]:
+    """The head of a table draft's target repo ("" when there is none yet):
+    approving the draft once another version is published there is refused
+    as a moved dataset (#362). None when it can't be read (no token, the Hub
+    down): that draft is then published without the check, as before."""
+    from server.services.hub_repo import open_repo
+
+    try:
+        return open_repo(creds, target_repo).head_commit()
+    except Exception as exc:  # noqa: BLE001 — an unread head skips the check
+        logger.info("head of %s unread: %s", target_repo, exc)
+        return None
+
+
 async def run_recipe(
     creds: Credentials,
     recipe_id: str,
     run_id: str,
     progress: Callable[[int, int, str], None],
+    skip_unchanged: bool = False,
 ) -> Dict[str, Any]:
-    """One recipe run: the draft's metadata (``job_runs.draft``)."""
+    """One recipe run: the draft's metadata (``job_runs.draft``). With
+    ``skip_unchanged`` (a scheduled run), a fetch that brings nothing the last
+    draft did not have stops there: ``{"unchanged": True}``, nothing built and
+    no model called."""
     from server.services.draft_store import DraftQuotaExceeded, get_store
 
     owner_id = creds.user_id
@@ -243,6 +312,13 @@ async def run_recipe(
         fingerprint = (
             connector.fingerprint(fetched) if connector else fetched.provenance.sha256
         )
+        run_fingerprint = _run_fingerprint(fingerprint, recipe, source)
+        if skip_unchanged and run_fingerprint == await asyncio.to_thread(
+            _last_run_fingerprint, owner_id, recipe["id"], run_id
+        ):
+            store.delete(owner_id, run_id)
+            await asyncio.to_thread(_record_fetch, owner_id, source["id"], fingerprint)
+            return {"unchanged": True, "fingerprint": fingerprint}
         progress(1, 3, "Loading and applying the steps")
         from server.services.quality_rules import get_quality_rules
 
@@ -282,6 +358,11 @@ async def run_recipe(
         llm_draft = await _llm_draft(
             creds, recipe, run_dir, llm_options, fetched, progress
         )
+    base_commit = None
+    if facts_options is None and llm_options is None:
+        base_commit = await asyncio.to_thread(
+            _base_commit, creds, recipe["target_repo"]
+        )
     await asyncio.to_thread(_record_fetch, owner_id, source["id"], fingerprint)
     progress(3, 3, "Done")
     step_warnings = meta.pop("step_warnings", [])
@@ -305,6 +386,9 @@ async def run_recipe(
         "visibility": recipe["visibility"],
         "steps": recipe["steps"],
         "fingerprint": fingerprint,
+        "run_fingerprint": run_fingerprint,
+        # The target repo's head the draft is built on (#362).
+        "base_commit": base_commit,
         "provenance": fetched.provenance.to_dict(),
         "format": fetched.format,
         **meta,
@@ -605,6 +689,16 @@ async def preview_recipe(
         raise RecipeRunError(str(exc)) from None
     if preview.get("llm") is not None and missing:
         preview["llm"]["missing"] = missing
+    # The steps' errors and warnings, in the reader's language (#355).
+    if preview.get("error"):
+        preview["error"] = {
+            **preview["error"],
+            "message": translate_message(preview["error"]["message"]),
+        }
+    preview["warnings"] = [
+        {**w, "message": translate_message(w.get("message"))}
+        for w in preview.get("warnings") or []
+    ]
     return preview
 
 
@@ -672,21 +766,25 @@ def unchanged_reason(db, owner_id: str, recipe_id: str) -> Optional[str]:
 
 async def publish_scheduled(
     creds: Credentials, run_id: str, draft: Dict[str, Any]
-) -> Optional[Dict[str, Any]]:
+) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
     """A scheduled run that may publish: publish when no blocking rule fails
-    (and the licence allows the visibility); None when the draft must wait
-    for a review."""
+    (and the licence allows the visibility). ``(publication, None)``, or
+    ``(None, why)`` when the draft must wait for a review — ``why`` is None
+    when a rule holds it, else the refusal or the Hub's error (ADR 0006: a
+    run that cannot publish waits as a draft, #361)."""
     from server.review.tabular_quality import blocking_rules
+    from server.services.hub_repo import HubRepoError
     from server.services.tabular_publish import (
         PublishRefused,
         publish_draft,
-        public_allowed,
+        why_not_public,
     )
 
     if blocking_rules(draft.get("quality_report")):
-        return None
-    if draft.get("visibility") == "public" and public_allowed(draft):
-        return None
+        return None, None
+    refusal = why_not_public(draft) if draft.get("visibility") == "public" else None
+    if refusal:
+        return None, refusal
     provenance = draft.get("provenance") or {}
     message = "refresh: {} {}".format(
         provenance.get("producer") or provenance.get("connector") or "data source",
@@ -703,8 +801,9 @@ async def publish_scheduled(
                 published = publish_draft(
                     db, creds, creds.user_id, run_id, draft, message=message
                 )
-            except PublishRefused:
-                return None
+            except (PublishRefused, HubRepoError) as exc:
+                db.rollback()
+                return None, str(exc)
             db.add(
                 Review(
                     owner_id=creds.user_id,
@@ -726,6 +825,6 @@ async def publish_scheduled(
                 commit=False,
             )
             db.commit()
-            return published
+            return published, None
 
     return await asyncio.to_thread(go)

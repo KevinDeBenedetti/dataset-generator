@@ -374,7 +374,7 @@
     "hero": {
       "badge": "Pipeline fichier / open data → LLM → jeu de données, open source",
       "title": "Des jeux de données Q/R propres,",
-      "titleMuted": "directement depuis vos fichiers et dépôts.",
+      "titleMuted": "directement depuis vos fichiers et données ouvertes.",
       "lead": "Exploitez des fichiers, des pages web et des données ouvertes, générez avec un LLM des paires question-réponse ancrées dans leur contexte, repérez les doublons et exportez en JSONL ou CSV — le tout depuis une seule interface.",
       "generate": "Générer un jeu de données",
       "viewDashboard": "Voir le tableau de bord",
@@ -462,7 +462,7 @@
       "browse": "Parcourir les jeux de données"
     },
     "footer": {
-      "tagline": "Génération automatisée de jeux de données question-réponse à partir de fichiers et de dépôts, via des LLM. Détection des doublons et exports.",
+      "tagline": "Génération automatisée de jeux de données question-réponse à partir de fichiers et de données ouvertes, via des LLM. Détection des doublons et exports.",
       "product": "Produit",
       "resources": "Ressources",
       "legal": "Légal",
@@ -907,7 +907,7 @@
       },
       "sources": {
         "title": "Sources",
-        "description": "Toutes les origines ayant produit des paires Q/R dans ce jeu de données — une ligne par page explorée, fichier importé ou compte GitHub.",
+        "description": "Toutes les origines ayant produit des paires Q/R dans ce jeu de données — une ligne par page explorée, fichier importé ou source de données.",
         "loading": "Chargement des sources…",
         "loadFailed": "Impossible de charger les sources du jeu de données",
         "empty": "Aucune source enregistrée.",
@@ -1230,7 +1230,7 @@
       "joinHint": "Assemblées dans cet ordre, séparées par une ligne vide. Les lignes vides dans toutes ces colonnes sont ignorées.",
       "queryColumn": "Questions pour le test de recherche",
       "trivialHint": "Cette colonne est vectorisée elle aussi, donc chaque ligne se retrouve elle-même : ne vectorisez que la réponse pour tester la recherche.",
-      "queryHint": "Chaque ligne testée interroge avec cette colonne ; un succès, c'est sa propre ligne qui revient en premier.",
+      "queryHint": "Chaque ligne testée interroge avec cette colonne ; un succès, c'est la ligne attendue (celle dont elle vient) qui revient en premier.",
       "model": "Modèle d'embedding",
       "noModel": "Votre endpoint ne sert aucun modèle d'embedding : ajoutez votre clé d'API dans les Paramètres, sur un endpoint qui sert OPENAI_EMBEDDING_MODEL.",
       "name": "Nom",
@@ -1303,9 +1303,9 @@
     },
     "metrics": {
       "foundFirst": "Trouvée en premier",
-      "foundFirstHint": "sa propre ligne est le premier résultat",
+      "foundFirstHint": "la ligne attendue est le premier résultat",
       "inTopK": "Dans le top {k}",
-      "inTopKHint": "sa propre ligne figure parmi les résultats",
+      "inTopKHint": "la ligne attendue figure parmi les résultats",
       "mrr": "Rang réciproque moyen",
       "mrrHint": "1 = toujours première, 0 = jamais dans le top {k}",
       "rowsTested": "Lignes testées",
@@ -1322,7 +1322,7 @@
       "notTested": "Pas encore testée. Avec un split de questions-réponses, vectorisez les réponses et interrogez avec les questions : le test montre alors à quelle fréquence une question retrouve sa propre réponse, et quelles lignes sont confondues.",
       "trivial": "<mono>{column}</mono> est vectorisée elle aussi, donc chaque ligne se retrouve elle-même. Construisez une collection des réponses seules pour tester la recherche.",
       "tested": "Testée {time} sur {queries} des {sample} lignes échantillonnées, top {k}.",
-      "allFound": "Chaque ligne testée a retrouvé sa propre ligne en premier."
+      "allFound": "Chaque ligne testée a retrouvé sa ligne attendue en premier."
     },
     "compare": {
       "title": "Collections de ce split",
@@ -1349,7 +1349,7 @@
       "desc": "Ce que chaque ligne a demandé, son propre texte, et la ligne arrivée en premier à sa place. Un premier résultat quasi identique est souvent la même paire en double.",
       "descFirst": "Les {count} premières : ce que chaque ligne a demandé, son propre texte, et la ligne arrivée en premier à sa place. Un premier résultat quasi identique est souvent la même paire en double.",
       "asked": "Question posée",
-      "ownRow": "Sa propre ligne",
+      "expectedRow": "Ligne attendue",
       "cameFirst": "Arrivée en premier à sa place",
       "rank": "Rang",
       "duplicate": "Doublon possible",
@@ -1683,7 +1683,7 @@
       "choices": {
         "closed": "Fermé : personne de nouveau",
         "orgs": "Membres des organisations ci-dessous",
-        "open": "Tout compte Hugging Face"
+        "open": "Tout le monde (connexion Google ou GitHub)"
       }
     },
     "users": {

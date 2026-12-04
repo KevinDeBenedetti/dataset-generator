@@ -182,12 +182,84 @@ def test_the_fingerprint_is_the_first_page_and_total_when_given(api, tmp_path):
     )
 
 
-def test_a_next_page_on_another_site_is_refused(api, tmp_path, monkeypatch):
+def _serve(monkeypatch, handler):
+    monkeypatch.setattr(
+        http,
+        "client_factory",
+        lambda hosts: httpx2.AsyncClient(transport=httpx2.MockTransport(handler)),
+    )
+
+
+def test_an_offset_api_that_ignores_the_page_size_is_read_to_its_end(
+    api, tmp_path, monkeypatch
+):
+    """Its own page (20) is below the configured size (100): without a
+    size_param, paging ends on an empty page, not a short one (#365)."""
+    many = [{"id": i} for i in range(60)]
+
+    def handler(request):
+        offset = int(dict(request.url.params).get("offset", 0))
+        return httpx2.Response(200, json={"results": many[offset : offset + 20]})
+
+    _serve(monkeypatch, handler)
+    config = {
+        "url": BASE,
+        "records_path": "$.results",
+        "pagination": {"type": "offset"},
+    }
+    assert [r["id"] for r in rows(fetch(config, tmp_path))] == list(range(60))
+
+
+@pytest.mark.parametrize(
+    "pagination, page",
+    [
+        (
+            {"type": "link_header"},
+            lambda start, nxt: httpx2.Response(
+                200,
+                json=ITEMS[start : start + 3],
+                headers={"Link": f'</v1/items?from={nxt}>; rel="next"'} if nxt else {},
+            ),
+        ),
+        (
+            {"type": "next_url", "next_url_path": "$.next"},
+            lambda start, nxt: httpx2.Response(
+                200,
+                json={
+                    "results": ITEMS[start : start + 3],
+                    "next": f"items?from={nxt}" if nxt else None,
+                },
+            ),
+        ),
+    ],
+)
+def test_a_relative_next_page_link_is_followed(
+    api, tmp_path, monkeypatch, pagination, page
+):
+    """RFC 8288 allows a relative next link; so do many APIs' "next" (#366)."""
+    seen = []
+
+    def handler(request):
+        seen.append(str(request.url))
+        start = int(dict(request.url.params).get("from", 0))
+        return page(start, start + 3 if start + 3 < len(ITEMS) else None)
+
+    _serve(monkeypatch, handler)
+    records_path = "$" if pagination["type"] == "link_header" else "$.results"
+    config = {"url": BASE, "records_path": records_path, "pagination": pagination}
+    assert [r["id"] for r in rows(fetch(config, tmp_path))] == list(range(1, 8))
+    assert seen[1] == f"{BASE}?from=3"
+
+
+@pytest.mark.parametrize(
+    "link", ["https://evil.example.net/p2", "//evil.example.net/p2"]
+)
+def test_a_next_page_on_another_site_is_refused(api, tmp_path, monkeypatch, link):
     def handler(request):
         return httpx2.Response(
             200,
             json=ITEMS[:1],
-            headers={"Link": '<https://evil.example.net/p2>; rel="next"'},
+            headers={"Link": f'<{link}>; rel="next"'},
         )
 
     monkeypatch.setattr(
@@ -227,11 +299,42 @@ def test_a_503_is_retried(api, tmp_path, monkeypatch):
         {"url": BASE, "records_path": "results"},
         {"url": BASE, "auth": {"type": "header"}},
         {"url": BASE, "pagination": {"type": "cursor"}},
+        # About 11 days between pages (#367).
+        {"url": BASE, "rate_limit_per_s": 1e-6},
     ],
 )
 def test_bad_configs_are_refused(config):
     with pytest.raises(ValueError):
         RestConfig.model_validate(config)
+
+
+def test_a_fetch_that_outlasts_its_deadline_fails(tmp_path, monkeypatch):
+    """A slow-drip API stays under the per-read timeout: the fetch as a whole
+    stops at the engine's deadline, and the run's slot is freed (#367)."""
+    from server.core.config import config
+    from server.services.recipe_runs import RecipeRunError, _fetch
+
+    async def stalls(request):
+        await asyncio.sleep(30)
+        return httpx2.Response(200, json=ITEMS)
+
+    _serve(monkeypatch, stalls)
+    monkeypatch.setattr(config, "engine_timeout_s", 0.2)
+    source = {
+        "id": "0" * 32,
+        "connector": "rest",
+        "config": {"url": BASE},
+        "licence": None,
+    }
+    with pytest.raises(RecipeRunError, match="0.2 s"):
+        asyncio.run(_fetch("alice", source, NONE, tmp_path / "raw"))
+
+
+def test_a_published_rate_below_the_floor_is_raised_to_it():
+    from server.connectors.datagouv import _rest_rate
+
+    assert _rest_rate("1 requête par jour") == 0.01
+    RestConfig.model_validate({"url": BASE, "rate_limit_per_s": _rest_rate("1/jour")})
 
 
 def test_json_path():

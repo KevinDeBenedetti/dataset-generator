@@ -26,7 +26,7 @@ Only the latest release receives fixes: run the newest
 
 In scope: the code of this repository, the images it publishes and its GitHub
 Actions workflows. Out of scope: the services it calls (an OpenAI-compatible
-endpoint, Hugging Face, GitHub, Infomaniak) and the local development stack
+endpoint, Hugging Face, Google and GitHub sign-in) and the local development stack
 (`make dev`). That stack runs with `ENVIRONMENT=development` on purpose —
 seeded accounts with weak default passwords, the server's own keys used for
 every user and, with `DEBUG_LOGS=1`, an unauthenticated log stream — and

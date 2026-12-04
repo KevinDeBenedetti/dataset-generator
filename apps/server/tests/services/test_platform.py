@@ -54,11 +54,17 @@ class TestSwitches:
         switches["signup_policy"] = "something-old"
         assert platform.signup_policy() == "closed"
 
-    def test_sign_up_is_possible_with_an_invitation_only(self, switches):
-        assert not platform.signup_possible()
-        switches["signup_usernames"] = ["alice"]
-        assert platform.signup_possible()
-        assert not platform.allow_signup()  # SSO still can't sign up
+    @pytest.mark.parametrize(
+        "policy, usernames, open_",
+        [("open", [], True), ("closed", ["alice"], False), ("orgs", ["alice"], False)],
+    )
+    def test_only_the_open_policy_lets_an_sso_sign_in_sign_up(
+        self, switches, policy, usernames, open_
+    ):
+        """What the login page is told (#368): an invitation or an
+        organisation needs a sign-in that reads HF names, which none does."""
+        switches.update(signup_policy=policy, signup_usernames=usernames)
+        assert platform.allow_signup() is open_
 
     def test_hf_names_are_validated_and_lowered(self):
         validate = platform.SWITCHES["signup_orgs"].validate
@@ -71,8 +77,10 @@ class TestSwitches:
         with pytest.raises(ValueError):
             validate("open-data-lab")
 
-    def test_the_policy_is_one_of_three(self):
+    def test_the_policy_offered_is_closed_or_open(self):
         validate = platform.SWITCHES["signup_policy"].validate
-        assert validate("orgs") == "orgs"
-        with pytest.raises(ValueError):
-            validate("anyone")
+        assert validate("open") == "open"
+        # Not until a sign-in reads HF organisations (#321, #349).
+        for value in ("orgs", "anyone"):
+            with pytest.raises(ValueError):
+                validate(value)

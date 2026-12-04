@@ -138,8 +138,10 @@ catalogue call), a URL's `ETag` or `Last-Modified` (a conditional `HEAD`: a 304
 means unchanged), an uploaded file (it never changes). When the data source has
 the fingerprint of the last run and the recipe was not edited since, no run
 starts and the schedule says "unchanged since <date>". A data source without a
-cheap check (a REST API) is fetched, and a run that finds the same fingerprint
-ends with nothing to review.
+cheap check (a REST API) is fetched, and a run that finds the same fingerprint,
+read the same way through the same recipe (its steps, output, model, target and
+visibility) as the last draft, ends there with nothing to review: nothing is built and no
+model is called. An edited recipe always makes a new draft.
 
 A run that finds new data makes a draft. With **Publish what passes the rules**
 on, it publishes it at once when no blocking rule of the quality report fails

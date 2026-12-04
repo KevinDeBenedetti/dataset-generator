@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  appendRecipeStep,
+  addRecipeStep,
   getDraftRows,
   getTabularDraft,
   reviewTabularDraft,
@@ -30,9 +30,13 @@ export function useReviewDraft(runId: string) {
   })
 }
 
-export function useSaveRecipeSteps() {
+// The review's suggested step, added to the recipe's current steps (#364).
+export function useAddRecipeStep() {
+  const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ recipeId, steps }: { recipeId: string; steps: Record<string, unknown>[] }) =>
-      appendRecipeStep(recipeId, steps),
+    mutationFn: ({ recipeId, step }: { recipeId: string; step: Record<string, unknown> }) =>
+      addRecipeStep(recipeId, step),
+    // The list and the recipe itself: ['recipes'] prefixes both.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['recipes'] }),
   })
 }

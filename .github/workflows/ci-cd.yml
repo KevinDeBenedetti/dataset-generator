@@ -25,11 +25,10 @@ jobs:
       security-events: write
     uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@56265e4ba7818481b7604a042edc9553d7fbbd6a # v0.57.2
     with:
-      # A known high/critical vulnerability in the web UI's bun.lock, or any
-      # known one in uv.lock (pip-audit), fails the pipeline before the build.
-      run-node-audit: true
-      node-working-directory: apps/next
-      run-python-audit: true
+      # OSV-Scanner reads every lockfile of the checkout (apps/next/bun.lock,
+      # uv.lock) as it is: a known vulnerability fails the pipeline before the
+      # build. It replaces the deprecated per-ecosystem audits.
+      run-osv-scan: true
       run-secret-scan: true
       # Pull requests only: refuses a change that adds a vulnerable dependency.
       run-dependency-review: true
@@ -107,10 +106,12 @@ jobs:
   # Central docs site (kevindebenedetti.github.io) polls this repo's docs/ on its
   # own schedule — no dispatch, no GitHub App needed here.
 
-  # Production pipeline: main → release-please
+  # Production pipeline: main → release-please. Every gate, the prek linters
+  # included: a failing hadolint, zizmor or actionlint blocks the tag and the
+  # images published from it.
   release:
     name: Release
-    needs: [ci-python, ci-node, api-schema-drift]
+    needs: [ci-python, ci-node, api-schema-drift, prek]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     permissions:
       contents: write

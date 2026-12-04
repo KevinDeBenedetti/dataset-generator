@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useEffectEvent, useMemo, useState, useSyncExternalStore } from 'react'
 import { useTranslations } from 'next-intl'
 import './quality.css'
 import { Icon } from '@/components/app/icon'
@@ -42,12 +42,16 @@ export default function QualityPage() {
   const [showAllDuplicates, setShowAllDuplicates] = useState(false)
   const [activeTab, setActiveTab] = useState<'pending' | 'resolved'>('pending')
 
-  // Switching datasets starts its duplicate list afresh.
-  const setSelectedDataset = (name: string) => {
-    if (name === selectedDataset) return
-    setChosenDataset(name)
+  // Another dataset — picked, or a default that moved (deleted, reordered) —
+  // starts its duplicate list afresh: reset while rendering, keyed on the name.
+  const [listedDataset, setListedDataset] = useState(selectedDataset)
+  if (listedDataset !== selectedDataset) {
+    setListedDataset(selectedDataset)
     setDismissedIds(new Set())
     setShowAllDuplicates(false)
+  }
+  const setSelectedDataset = (name: string) => {
+    if (name !== selectedDataset) setChosenDataset(name)
   }
 
   // Persisted quality rules (min answer length, rejection threshold, auto
@@ -125,12 +129,13 @@ export default function QualityPage() {
     updateRulesMutation.mutate(draftRules, { onSuccess: () => setDraftRules(null) })
   }
 
+  // Only a dataset change re-runs the analysis: a threshold edit waits for the
+  // "Re-run analysis" button, so typing doesn't spam requests.
+  const analyze = useEffectEvent((datasetId: string) => {
+    analyzeMutation.mutate({ datasetId, threshold })
+  })
   useEffect(() => {
-    if (!selectedDataset) return
-    analyzeMutation.mutate({ datasetId: selectedDataset, threshold })
-    // Only re-run when the dataset changes; a threshold edit is applied via
-    // the "Re-run analysis" button so typing doesn't spam requests.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (selectedDataset) analyze(selectedDataset)
   }, [selectedDataset])
 
   const handleReanalyze = () => {

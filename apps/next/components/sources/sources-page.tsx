@@ -12,6 +12,7 @@ import { DatagouvSearch } from './datagouv-search'
 import type { PickedPreset } from './preset-picker'
 import { RestForm } from './rest-form'
 import { SqlRemoteForm } from './sql-remote-form'
+import { uploadAccept } from './upload-accept'
 import { UrlForm } from './url-form'
 import {
   useConnectors,
@@ -24,7 +25,7 @@ import {
 
 const FORMATS = ['', 'csv', 'tsv', 'json', 'jsonl', 'parquet', 'xlsx'] as const
 
-function UploadForm({ onDone }: { onDone: () => void }) {
+function UploadForm({ onDone, accept }: { onDone: () => void; accept: string }) {
   const t = useTranslations('sources')
   const upload = useUploadDataSource()
   const [file, setFile] = useState<File | null>(null)
@@ -76,7 +77,7 @@ function UploadForm({ onDone }: { onDone: () => void }) {
         <input
           id="source-file"
           type="file"
-          accept=".csv,.tsv,.txt,.json,.jsonl,.ndjson,.parquet,.xlsx,.sql,.gz"
+          accept={accept}
           onChange={(e) => {
             const picked = e.target.files?.[0] ?? null
             setFile(picked)
@@ -346,7 +347,10 @@ export function SourcesPage() {
             ) : kind === 'sql_remote' ? (
               <SqlRemoteForm onDone={() => setAdding(false)} />
             ) : (
-              <UploadForm onDone={() => setAdding(false)} />
+              <UploadForm
+                onDone={() => setAdding(false)}
+                accept={uploadAccept((connectors?.connectors ?? []).map((c) => c.kind))}
+              />
             )}
           </div>
         </div>

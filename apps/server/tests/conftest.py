@@ -342,6 +342,19 @@ def _no_hub_token_checks(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_real_hub(monkeypatch):
+    """No test reaches the real Hub through ``backend_for``: it is
+    "unavailable" unless the test wires one (``memory_hub``, or its own
+    InMemoryHub). A recipe run reads its target repo's head (#362)."""
+    from server.services import hub_repo
+
+    def unavailable(creds):
+        raise hub_repo.HubUnavailable("the real Hub is not reached in tests")
+
+    monkeypatch.setattr(hub_repo, "backend_for", unavailable)
+
+
+@pytest.fixture(autouse=True)
 def _draft_store(monkeypatch, tmp_path):
     """Each test's draft store is a fresh temporary directory."""
     from server.core.config import config

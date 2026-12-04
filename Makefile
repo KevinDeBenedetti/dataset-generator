@@ -19,10 +19,11 @@ env:
 	@test -f .env || (cp .env.example .env && echo "Created .env from .env.example")
 
 ## Install all dependencies: Python server (uv) and the Next.js client (bun),
-## then install the git hook shims declared in prek.toml.
+## then install the git hook shims declared in prek.toml. Frozen, like CI: a
+## lockfile out of sync with its manifest fails here (fix with `make lock`).
 setup:
-	uv venv --clear && uv sync
-	cd $(NEXT_DIR) && bun install && bun run api:generate
+	uv venv --clear && uv sync --locked
+	cd $(NEXT_DIR) && bun install --frozen-lockfile && bun run api:generate
 	uv run prek install
 
 ## Start the full stack with Docker (FastAPI + Next.js), building images if needed.
@@ -108,7 +109,8 @@ reset: check-docker
 logs:
 	docker compose logs -f
 
-## Remove containers, caches, lockfiles and virtualenvs.
+## Stop containers, delete node_modules, .venv and caches (lockfiles kept).
+## The caches: __pycache__, .pytest_cache, .ruff_cache; volumes stay too.
 clean: down
 	@find . -type d -name "node_modules" -prune -print -exec rm -rf {} +
 	@find . -type d -name "__pycache__" -prune -print -exec rm -rf {} +

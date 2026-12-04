@@ -45,7 +45,11 @@
         "description": "Les départements ou les régions, avec leurs codes",
         "fields": {
           "level": {
-            "title": "Niveau"
+            "title": "Niveau",
+            "options": {
+              "departements": "Départements",
+              "regions": "Régions"
+            }
           }
         }
       },
@@ -62,7 +66,13 @@
             "description": "Seulement dans cette commune (code INSEE)"
           },
           "type": {
-            "title": "Type de résultat"
+            "title": "Type de résultat",
+            "options": {
+              "housenumber": "Numéro de rue",
+              "street": "Rue",
+              "locality": "Lieu-dit",
+              "municipality": "Commune"
+            }
           },
           "limit": {
             "title": "Résultats"
@@ -114,7 +124,7 @@
     }
   },
   "platform": {
-    "signup_policy": "Qui peut s'inscrire : personne de nouveau, les membres des organisations ci-dessous, ou tout compte Hugging Face",
+    "signup_policy": "Qui peut s'inscrire : personne de nouveau, ou toute personne dont la première connexion (Google ou GitHub) crée un compte",
     "signup_orgs": "Organisations Hugging Face dont les membres peuvent s'inscrire (règle orgs)",
     "signup_usernames": "Identifiants Hugging Face qui peuvent toujours s'inscrire (invitations)",
     "allowed_llm_hosts": "Hôtes supplémentaires que l'URL de base compatible OpenAI d'un utilisateur peut utiliser (en plus de api.openai.com)",
@@ -162,6 +172,17 @@
     "Unknown model '{ref}'. Available: {known}": "Modèle inconnu « {ref} ». Disponibles : {known}",
     "Model reference '{ref}' has no model id": "La référence de modèle « {ref} » n'a pas d'identifiant de modèle",
     "The worker running this job stopped. Start it again.": "Le worker qui exécutait cette tâche s'est arrêté. Relancez-la.",
+    "Step {step}: {message}": "Étape {step} : {message}",
+    "unknown column '{column}'": "colonne inconnue « {column} »",
+    "column '{column}' is selected twice": "la colonne « {column} » est sélectionnée deux fois",
+    "'{name}' is not a usable column name": "« {name} » n'est pas un nom de colonne utilisable",
+    "two columns would have the same name": "deux colonnes auraient le même nom",
+    "value: a non-empty list is expected": "valeur : une liste non vide est attendue",
+    "value: some text is expected": "valeur : un texte est attendu",
+    "value: a single value is expected": "valeur : une seule valeur est attendue",
+    "column '{column}' is missing: step skipped": "la colonne « {column} » est absente : étape ignorée",
+    "the last column can't be dropped": "la dernière colonne ne peut pas être supprimée",
+    "At most {limit} steps": "{limit} étapes au plus",
     "Unknown job '{job}'": "Tâche inconnue « {job} »",
     "The resume has nothing visible to generate from": "Le CV n'a rien de visible à partir de quoi générer",
     "Reactive Resume has no resume '{id}' any more": "Reactive Resume n'a plus de CV « {id} »",
