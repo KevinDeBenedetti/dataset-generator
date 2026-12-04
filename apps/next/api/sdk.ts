@@ -35,8 +35,9 @@ client.interceptors.response.use(async (response, request, options) => {
   if (response.status !== 401) return response
   if (needsNoRefresh(request.url)) return response
 
-  const baseUrl = new URL(request.url).origin
-  if (!(await tryRefreshSession(baseUrl))) return response
+  // The configured API base, not the request's origin: behind the ingress the
+  // API is `/api` on the web app's own origin (#378).
+  if (!(await tryRefreshSession(client.getConfig().baseUrl ?? ''))) return response
 
   // Replay the original request with the renewed access cookie. The first
   // attempt consumed the Request body, so rebuild it from the client options.
@@ -137,10 +138,11 @@ export async function generateDatasetFromFile(
   if (params.targetRepo) form.append('target_repo', params.targetRepo)
 
   // No Content-Type header: the browser sets the multipart boundary itself.
-  const response = await fetchWithRefresh(`${baseUrl}/dataset/generate/file`, {
-    method: 'POST',
-    body: form,
-  })
+  const response = await fetchWithRefresh(
+    `${baseUrl}/dataset/generate/file`,
+    { method: 'POST', body: form },
+    baseUrl,
+  )
 
   if (!response.ok) {
     let message = 'Failed to generate dataset from file'
@@ -807,29 +809,6 @@ export async function importHuggingFaceDataset(
   return response.data as unknown as HuggingFaceImportResponse
 }
 
-export interface DuplicateDatasetResponse {
-  message: string
-  dataset_name: string
-  target_dataset_name: string
-  total_items: number
-  created_count: number
-}
-
-// Copy a dataset's pairs into another dataset (the export flow).
-export async function duplicateDataset(
-  datasetName: string,
-  targetName?: string | null,
-): Promise<DuplicateDatasetResponse> {
-  const params = targetName ? `?target_name=${encodeURIComponent(targetName)}` : ''
-  const response = await client.post<DuplicateDatasetResponse>({
-    url: `/dataset/${encodeURIComponent(datasetName)}/duplicate${params}`,
-  })
-  if (response.error) {
-    throw apiError(response, 'Failed to copy the dataset')
-  }
-  return response.data as unknown as DuplicateDatasetResponse
-}
-
 // Auth endpoints
 
 export interface AuthUser {
@@ -1342,21 +1321,31 @@ export function reviewTabularDraft(
   )
 }
 
-// A recipe of the open-data path (/recipes): only what the review changes.
-export function appendRecipeStep(
+// The review's suggested step (a `mask`) added to a recipe of the open-data
+// path (/recipes): appended to its steps as they are now — edits made since the
+// run are kept (#364) — unless an equal step is already there.
+// Equal JSON values, whatever the order of their keys (the server's JSONB
+// keeps its own).
+function sameJson(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  if (Array.isArray(a) !== Array.isArray(b)) return false
+  const ka = Object.keys(a)
+  const kb = Object.keys(b)
+  return (
+    ka.length === kb.length &&
+    ka.every((k) => sameJson((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
+  )
+}
+
+export async function addRecipeStep(
   recipeId: string,
-  steps: Record<string, unknown>[],
-): Promise<unknown> {
-  return client
-    .patch({
-      url: `/recipes/${encodeURIComponent(recipeId)}`,
-      body: { steps },
-      headers: { 'Content-Type': 'application/json' },
-    })
-    .then((response) => {
-      if (response.error) throw apiError(response, 'Failed to save the recipe')
-      return response.data
-    })
+  step: Record<string, unknown>,
+): Promise<SourceRecipe> {
+  const recipe = await getSourceRecipe(recipeId)
+  const steps = recipe.steps ?? []
+  if (steps.some((s) => sameJson(s, step))) return recipe
+  return updateSourceRecipe(recipeId, { steps: [...steps, step as RecipeStep] })
 }
 
 // ── Data sources, recipes and their runs (/data-sources, /recipes, /runs) ────
@@ -1520,8 +1509,7 @@ export function uploadDataSource(
     })
   return attempt().then(async (first) => {
     let result = first
-    const origin = new URL(url, window.location.href).origin
-    if (result.status === 401 && (await tryRefreshSession(origin))) {
+    if (result.status === 401 && (await tryRefreshSession(base))) {
       result = await attempt()
     }
     if (result.status >= 400) {
@@ -1677,6 +1665,8 @@ export interface PresetField {
   type?: string
   enum?: string[]
   anyOf?: { type?: string; enum?: string[] }[]
+  // The label of each choice, in the user's language (#354).
+  'x-labels'?: Record<string, string>
   default?: unknown
   description?: string
   title?: string

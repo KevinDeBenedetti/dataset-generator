@@ -51,12 +51,13 @@ have, such as `{"query": "port", "filters": {"metadata.departement": "29"}}`.
 ## Test it
 
 **Retrieval test** samples rows of the split (50 to 500). Each one asks with
-its question column, and a hit is its own row coming back:
+its question column, and a hit is its **expected row** (the row it was taken
+from) coming back:
 
 | Result               | Meaning                                                   |
 | -------------------- | --------------------------------------------------------- |
-| Found first          | Share of the rows whose own row is the top hit            |
-| In the top k         | Share of the rows whose own row comes back at all         |
+| Found first          | Share of the rows whose expected row is the top hit       |
+| In the top k         | Share of the rows whose expected row comes back at all    |
 | Mean reciprocal rank | 1 when every row comes first, 0 when none is in the top k |
 
 The rows not found first are listed with what came first instead. A top hit

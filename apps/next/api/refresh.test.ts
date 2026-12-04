@@ -26,10 +26,11 @@ describe('fetchWithRefresh', () => {
     const form = new FormData()
     form.append('dataset_name', 'docs')
 
-    const response = await fetchWithRefresh(`${API}/dataset/generate/file`, {
-      method: 'POST',
-      body: form,
-    })
+    const response = await fetchWithRefresh(
+      `${API}/dataset/generate/file`,
+      { method: 'POST', body: form },
+      API,
+    )
 
     expect(response.status).toBe(200)
     expect(calls.map((c) => c.url)).toEqual([
@@ -43,16 +44,30 @@ describe('fetchWithRefresh', () => {
 
   it('gives back the 401 when the session cannot be renewed', async () => {
     const calls = answers(401, 401)
-    const response = await fetchWithRefresh(`${API}/me/export`)
+    const response = await fetchWithRefresh(`${API}/me/export`, {}, API)
     expect(response.status).toBe(401)
     expect(calls).toHaveLength(2) // no replay
   })
 
   it('never refreshes for the sign-in endpoints themselves', async () => {
     const calls = answers(401)
-    const response = await fetchWithRefresh(`${API}/auth/login`, { method: 'POST' })
+    const response = await fetchWithRefresh(`${API}/auth/login`, { method: 'POST' }, API)
     expect(response.status).toBe(401)
     expect(calls).toHaveLength(1)
     expect(needsNoRefresh(`${API}/auth/refresh`)).toBe(true)
+  })
+
+  // Production: the same-origin `/api` the ingress strips (#378).
+  it('renews through the API base when it is the relative /api', async () => {
+    const calls = answers(401, 200, 200)
+    const response = await fetchWithRefresh('/api/me/export', {}, '/api')
+    expect(response.status).toBe(200)
+    expect(calls.map((c) => c.url)).toEqual([
+      '/api/me/export',
+      '/api/auth/refresh',
+      '/api/me/export',
+    ])
+    expect(needsNoRefresh('/api/auth/login')).toBe(true)
+    expect(needsNoRefresh('/api/me/export')).toBe(false)
   })
 })

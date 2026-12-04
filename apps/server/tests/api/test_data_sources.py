@@ -88,6 +88,15 @@ def test_a_recipe_needs_your_own_data_source(api, client_for, test_db):
         {"name": " ", "connector": "upload"},
         {"name": "x", "connector": "upload", "config": {"blob": "x" * 70_000}},
         {"name": "x", "connector": "nope"},
+        # A rate that would wait about 11 days between pages (#367).
+        {
+            "name": "x",
+            "connector": "rest",
+            "config": {
+                "url": "https://api.example.org/v1/items",
+                "rate_limit_per_s": 1e-6,
+            },
+        },
     ],
 )
 def test_invalid_data_sources_are_refused(api, body):

@@ -21,16 +21,6 @@ export function reviewState(draft: TabularDraft | undefined): ApproveState {
   return { canApprove: reasons.length === 0, canReject: true, reasons }
 }
 
-// The recipe's steps with a suggested one added (a `mask` from the quality
-// report), unless an equal step is already there.
-export function withStep(
-  steps: Record<string, unknown>[],
-  step: Record<string, unknown>,
-): Record<string, unknown>[] {
-  const same = (a: Record<string, unknown>) => JSON.stringify(a) === JSON.stringify(step)
-  return steps.some(same) ? steps : [...steps, step]
-}
-
 // "0.1234" → "12.3 %".
 export function percent(share: number | null | undefined, locale: string): string {
   if (share === null || share === undefined) return '—'

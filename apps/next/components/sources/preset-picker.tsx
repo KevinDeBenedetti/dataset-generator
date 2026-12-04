@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { listRestPresets, restPresetConfig, type PresetField, type RestPreset } from '@/api/sdk'
+import { listRestPresets, restPresetConfig, type RestPreset } from '@/api/sdk'
+import { fieldKind } from './preset-field'
 
 export interface PickedPreset {
   name: string
@@ -12,12 +13,6 @@ export interface PickedPreset {
   config: Record<string, unknown>
   needsKey: boolean
   keyUrl: string | null
-}
-
-// A field's kind, from its JSON Schema (an optional one is anyOf [x, null]).
-function fieldKind(field: PresetField): { type: string; options: string[] } {
-  const own = field.anyOf?.find((f) => f.type !== 'null') ?? field
-  return { type: own.type ?? 'string', options: own.enum ?? [] }
 }
 
 // French public APIs ready-made (#320): pick one, fill its few fields, and
@@ -107,8 +102,8 @@ export function PresetPicker({ onPick }: { onPick: (picked: PickedPreset) => voi
                           <option value="">—</option>
                         )}
                         {options.map((o) => (
-                          <option key={o} value={o}>
-                            {o}
+                          <option key={o.value} value={o.value}>
+                            {o.label}
                           </option>
                         ))}
                       </select>

@@ -42,6 +42,12 @@ describe('proxy', () => {
     expect(location).toBe('http://localhost:3020/login?from=%2Fdatasets')
   })
 
+  it('remembers the query string of a deep link too', async () => {
+    const { proxy } = await gate()
+    const location = proxy(request('/x?y=z')).headers.get('location')
+    expect(location).toBe('http://localhost:3020/login?from=%2Fx%3Fy%3Dz')
+  })
+
   it('takes either cookie as a session for a protected page', async () => {
     const { proxy } = await gate()
     expect(proxy(request('/dashboard', 'access_token=a')).headers.get('location')).toBeNull()

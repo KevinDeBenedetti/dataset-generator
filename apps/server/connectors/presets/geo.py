@@ -26,7 +26,13 @@ class CommunesForm(BaseModel):
 
 
 class DivisionsForm(BaseModel):
-    level: Literal["departements", "regions"] = Field("departements", title="Level")
+    level: Literal["departements", "regions"] = Field(
+        "departements",
+        title="Level",
+        json_schema_extra={
+            "x-labels": {"departements": "Départements", "regions": "Regions"}
+        },
+    )
 
 
 def _communes(form: CommunesForm) -> dict:

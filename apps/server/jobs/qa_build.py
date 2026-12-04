@@ -124,7 +124,8 @@ class QAPair:
     repo: Optional[str] = None
     model: Optional[str] = None
     id: Optional[str] = None
-    source: str = "github"
+    # What made the pair ("resume", "recipe"); a row that names none is "unknown".
+    source: str = "unknown"
     confidence: Optional[float] = None
     # Source keys (see source_key) the pair was generated from — what lets the
     # next run keep it untouched while those sources are unchanged.
@@ -184,7 +185,7 @@ class QAPair:
             repo=rec.get("repo") or None,
             model=rec.get("model") or None,
             id=rec.get("id") or None,
-            source=rec.get("source") or "github",
+            source=rec.get("source") or "unknown",
             confidence=_confidence(rec.get("confidence")),
             sources=[s for s in sources if isinstance(s, str)]
             if isinstance(sources, list)
@@ -403,8 +404,8 @@ def pair_id(pair: QAPair) -> str:
 def pair_uuid(source: str, pair_id: str) -> str:
     """The pair's point id in a vector store: a UUIDv5 over ``{source}:qa:{id}``.
 
-    Byte-identical to the id the portfolio gives the pair's Qdrant point
-    (``deterministicId(`github:qa:${id}`)`` in its ``src/lib/rag/chunks.ts``),
+    Byte-identical to the id the portfolio gives a pair's Qdrant point
+    (``deterministicId(`${source}:qa:${id}`)`` in its ``src/lib/rag/chunks.ts``),
     so both sides name one pair the same way; pinned by a test on each side.
     """
     return deterministic_id(f"{source}:qa:{pair_id}")

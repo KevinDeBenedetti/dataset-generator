@@ -125,6 +125,43 @@ def test_a_moved_dataset_is_refused(test_db, alice, hub):
         publish(test_db, CREDS, run, backend=hub)
 
 
+def test_a_second_approval_while_the_first_publishes_is_refused(test_db, alice, hub):
+    """A double click, or two tabs (#363): the draft is claimed before it is
+    published, so the second approval is refused and one commit lands."""
+    from sqlalchemy.orm import Session
+
+    from server.services.tabular_review import ReviewRefused, decide
+
+    _run(test_db, alice)
+    refused = []
+
+    def second_click():
+        with Session(bind=test_db.get_bind()) as other:
+            try:
+                decide(other, alice, "run-1", "approved", creds=CREDS, backend=hub)
+            except ReviewRefused as exc:
+                refused.append(str(exc))
+
+    hub.before_commit.append(second_click)
+    out = decide(test_db, alice, "run-1", "approved", creds=CREDS, backend=hub)
+    assert out["status"] == "published"
+    assert len(refused) == 1, refused
+    assert test_db.query(Publication).count() == 1
+    assert len([m for m in hub.log("alice/communes") if m.startswith("Publish")]) == 1
+
+
+def test_a_failed_approval_hands_the_draft_back(test_db, alice, hub):
+    """A publication that fails leaves the draft reviewable, not stuck."""
+    from server.services.tabular_review import decide
+
+    _run(test_db, alice)
+    hub.push("alice/communes", {"README.md": b"---\nlicense: mit\n---\n# Mine\n"})
+    with pytest.raises(RepoNotOurs):
+        decide(test_db, alice, "run-1", "approved", creds=CREDS, backend=hub)
+    test_db.expire_all()
+    assert test_db.get(JobRun, "run-1").status == "succeeded"
+
+
 def test_a_repo_the_app_did_not_make_is_left_alone(test_db, alice, hub):
     run = _run(test_db, alice)
     hub.push("alice/communes", {"README.md": b"---\nlicense: mit\n---\n# Mine\n"})

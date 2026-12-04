@@ -86,6 +86,67 @@ def test_a_preview_warns_of_a_mask_skipped_on_a_missing_column(api, recipe):
     ]
 
 
+def test_a_preview_answers_step_errors_and_warnings_in_the_readers_language(
+    api, recipe
+):
+    """A French user reads the step errors in French (#355): the editor shows
+    them as the server sends them."""
+    french = {"Accept-Language": "fr"}
+    bad = [{"op": "trim"}, {"op": "select", "columns": ["nope"]}]
+    body = api.post(
+        f"/recipes/{recipe['id']}/preview", json={"steps": bad}, headers=french
+    ).json()
+    assert body["error"] == {
+        "step": 1,
+        "message": "colonne inconnue «\u00a0nope\u00a0»",
+    }
+    last = [
+        {"op": "select", "columns": ["code"]},
+        {"op": "mask", "column": "code", "method": "drop"},
+    ]
+    body = api.post(
+        f"/recipes/{recipe['id']}/preview", json={"steps": last}, headers=french
+    ).json()
+    assert body["error"] == {
+        "step": 1,
+        "message": "la dernière colonne ne peut pas être supprimée",
+    }
+    skipped = [{"op": "mask", "column": "nom", "method": "drop", "missing_ok": True}]
+    body = api.post(
+        f"/recipes/{recipe['id']}/preview", json={"steps": skipped}, headers=french
+    ).json()
+    assert body["warnings"] == [
+        {
+            "step": 0,
+            "message": "la colonne «\u00a0nom\u00a0» est absente\u00a0: étape ignorée",
+        }
+    ]
+
+
+def test_every_step_message_has_its_french():
+    """Each message a step can fail or warn with is in the French catalog."""
+    from server.core.i18n import translate_message
+
+    english = [
+        "unknown column 'x'",
+        "column 'x' is selected twice",
+        "'x' is not a usable column name",
+        "two columns would have the same name",
+        "value: a non-empty list is expected",
+        "value: some text is expected",
+        "value: a single value is expected",
+        "column 'x' is missing: step skipped",
+        "the last column can't be dropped",
+        "At most 50 steps",
+        "Step 2: unknown column 'x'",
+    ]
+    for text in english:
+        assert translate_message(text, "fr") != text, text
+    assert translate_message("Step 2: unknown column 'x'", "fr") == (
+        "Étape 2\u00a0: colonne inconnue «\u00a0x\u00a0»"
+    )
+
+
 def test_a_preview_reuses_the_loaded_table(api, recipe, alice):
     api.post(f"/recipes/{recipe['id']}/preview", json={})
     cache = get_store().path(alice.id, f"preview-{recipe['id']}", "source.parquet")

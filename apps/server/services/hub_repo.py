@@ -516,6 +516,12 @@ class HubDatasetRepo:
         # Run before anything is written (open_repo: the token's re-check).
         self._before_publish = before_publish
 
+    def head_commit(self) -> str:
+        """The repo's latest commit, "" when it does not exist: what a
+        tabular draft is built on (#362)."""
+        head = self._backend.head(self.repo_id, [])
+        return head.commit if head is not None else ""
+
     def read(self) -> DatasetVersion:
         """The dataset as it is now. A repo that does not exist is an empty version.
 
@@ -669,6 +675,7 @@ class HubDatasetRepo:
         manifest: bytes,
         message: str,
         public: bool = False,
+        base_commit: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Publish a tabular dataset's next version in one commit: its Parquet
         shards (``data/…parquet`` → local ``Path``), the app card and the
@@ -678,11 +685,16 @@ class HubDatasetRepo:
         A new repo is created private, and made public only once the commit
         is in, when ``public`` is asked. An existing repo must be the app's (an
         app card, or empty) and, for a private publication, confirmed private.
-        Raises :class:`DatasetMoved` when the repo changes in between.
+        ``base_commit`` is the head the draft was built on ("" for no repo):
+        another head is a moved dataset (#362); None skips that check (a draft
+        stored before commits were recorded). Raises :class:`DatasetMoved`
+        when the repo changes in between.
         """
         if self._before_publish is not None:
             self._before_publish()
         head = self._backend.head(self.repo_id, [CARD_PATH, MANIFEST_PATH])
+        if base_commit is not None and (head.commit if head else "") != base_commit:
+            raise _moved(self.repo_id)
         if head is None:
             self._backend.create_private(self.repo_id)
             head = self._backend.head(self.repo_id, [CARD_PATH, MANIFEST_PATH])

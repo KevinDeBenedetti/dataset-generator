@@ -70,15 +70,17 @@ policy, the OpenAI-compatible hosts users may use, any public endpoint.
 **Who can sign up** is applied at the first sign-in of an account only
 (existing accounts are not re-checked):
 
-| Value    | Meaning                                                                   |
-| -------- | ------------------------------------------------------------------------- |
-| `closed` | Nobody new (the default outside development)                             |
-| `orgs`   | Only accounts that belong to one of the listed Hugging Face organisations |
-| `open`   | Anyone (the default in development)                                       |
+| Value    | Meaning                                                                                       |
+| -------- | --------------------------------------------------------------------------------------------- |
+| `closed` | Nobody new (the default outside development)                                                  |
+| `open`   | Anyone whose first sign-in (Google or GitHub) creates an account (the default in development) |
 
 A Google or GitHub sign-in can only create an account under `open`
-(`ADMIN_EMAILS` can always sign up): `orgs` and the **allowed HF usernames**
-need a sign-in that tells the Hugging Face account, which none does yet. Every
+(`ADMIN_EMAILS` can always sign up). The `orgs` policy (members of listed
+Hugging Face organisations) and the allowed HF usernames need a sign-in that
+tells the Hugging Face account, which none does yet: they are not offered, and
+a server still set to `orgs` reads as `closed`, which is how it behaves. The
+login page says that a first sign-in creates an account only under `open`. Every
 change is audited with the values before and after. The admin of
 `ADMIN_USERNAME` is never subject to the policy. Every user can export
 their data and delete their account from **Settings → Your data**.

@@ -374,7 +374,7 @@
     "hero": {
       "badge": "File / open data → LLM → dataset pipeline, open-source",
       "title": "Clean Q/A datasets,",
-      "titleMuted": "straight from your files and repos.",
+      "titleMuted": "straight from your files and open data.",
       "lead": "Mine files, web pages and open data, generate context-aware question-answer pairs with an LLM, catch duplicates, and export to JSONL or CSV — all from a single interface.",
       "generate": "Generate a dataset",
       "viewDashboard": "View the dashboard",
@@ -462,7 +462,7 @@
       "browse": "Browse datasets"
     },
     "footer": {
-      "tagline": "Automated question-answer dataset generation from files and repos, via LLMs. Duplicate detection and exports.",
+      "tagline": "Automated question-answer dataset generation from files and open data, via LLMs. Duplicate detection and exports.",
       "product": "Product",
       "resources": "Resources",
       "legal": "Legal",
@@ -907,7 +907,7 @@
       },
       "sources": {
         "title": "Sources",
-        "description": "Every origin that produced Q/A pairs in this dataset — one row per crawled page, uploaded file or GitHub account.",
+        "description": "Every origin that produced Q/A pairs in this dataset — one row per crawled page, uploaded file or data source.",
         "loading": "Loading sources…",
         "loadFailed": "Failed to load the dataset sources",
         "empty": "No source recorded.",
@@ -1230,7 +1230,7 @@
       "joinHint": "Joined in this order, a blank line between them. Rows empty in all of them are skipped.",
       "queryColumn": "Questions for the retrieval test",
       "trivialHint": "This column is embedded too, so every row finds itself: embed the answer only to test retrieval.",
-      "queryHint": "Each tested row asks with this column; a hit is its own row coming back first.",
+      "queryHint": "Each tested row asks with this column; a hit is its expected row (the row it was taken from) coming back first.",
       "model": "Embedding model",
       "noModel": "Your endpoint serves no embedding model: add your API key in Settings, on an endpoint that serves OPENAI_EMBEDDING_MODEL.",
       "name": "Name",
@@ -1303,16 +1303,16 @@
     },
     "metrics": {
       "foundFirst": "Found first",
-      "foundFirstHint": "its own row is the top hit",
+      "foundFirstHint": "its expected row is the top hit",
       "inTopK": "In the top {k}",
-      "inTopKHint": "its own row comes back at all",
+      "inTopKHint": "its expected row comes back at all",
       "mrr": "Mean reciprocal rank",
       "mrrHint": "1 = always first, 0 = never in the top {k}",
       "rowsTested": "Rows tested",
       "rowsTestedHint": "sampled, asking with {column}"
     },
     "test": {
-      "lead": "Sampled rows ask with one of their columns, and a hit is their own row coming back. The sample depends on the split and its commit only: collections of the same split, with other models or columns, are tested on the same rows.",
+      "lead": "Sampled rows ask with one of their columns, and a hit is their expected row (the row they were taken from) coming back. The sample depends on the split and its commit only: collections of the same split, with other models or columns, are tested on the same rows.",
       "askWith": "Ask with",
       "pickColumn": "Pick a column",
       "sampleLabel": "Rows to test",
@@ -1322,7 +1322,7 @@
       "notTested": "Not tested yet. With a Q/A split, embed the answers and ask with the questions: the test then shows how often a question finds its own answer, and which rows get confused.",
       "trivial": "<mono>{column}</mono> is embedded too, so every row finds itself. Build a collection of the answers alone to test retrieval.",
       "tested": "Tested {time} on {queries} of {sample} sampled rows, top {k}.",
-      "allFound": "Every tested row found its own row first."
+      "allFound": "Every tested row found its expected row first."
     },
     "compare": {
       "title": "Collections of this split",
@@ -1349,7 +1349,7 @@
       "desc": "What each row asked, its own text, and the row that came first instead. A near-identical top hit is often the same pair twice.",
       "descFirst": "The first {count}: what each row asked, its own text, and the row that came first instead. A near-identical top hit is often the same pair twice.",
       "asked": "Asked",
-      "ownRow": "Its own row",
+      "expectedRow": "Expected row",
       "cameFirst": "Came first instead",
       "rank": "Rank",
       "duplicate": "Possible duplicate",
@@ -1683,7 +1683,7 @@
       "choices": {
         "closed": "Closed: nobody new",
         "orgs": "Members of the organisations below",
-        "open": "Any Hugging Face account"
+        "open": "Anyone (Google or GitHub sign-in)"
       }
     },
     "users": {

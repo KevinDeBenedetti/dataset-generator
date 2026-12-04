@@ -33,7 +33,7 @@ class PublishRefused(ValueError):
     """The draft can't be published as asked: the message says why."""
 
 
-def public_allowed(draft: Dict[str, Any]) -> Optional[str]:
+def why_not_public(draft: Dict[str, Any]) -> Optional[str]:
     """Why ``draft`` can't be public (its licence), or None when it can."""
     return public_refusal((draft.get("provenance") or {}).get("licence"))
 
@@ -66,7 +66,7 @@ def publish_draft(
 
     public = draft.get("visibility") == "public"
     if public:
-        refusal = public_allowed(draft)
+        refusal = why_not_public(draft)
         if refusal:
             raise PublishRefused(refusal)
     store = get_store()
@@ -90,6 +90,7 @@ def publish_draft(
         manifest=body,
         message=message or f"Publish {rows} rows (run {run_id})",
         public=public,
+        base_commit=draft.get("base_commit"),
     )
     recipe_id = draft.get("recipe_id")
     if recipe_id and db.get(Recipe, recipe_id) is None:

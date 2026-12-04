@@ -136,4 +136,28 @@ describe('sdk.ts silent session refresh', () => {
     expect(datasetCalls).toBe(1) // no retry — the refresh didn't succeed
     expect(result.response?.status).toBe(401)
   })
+
+  // Behind the ingress the API sits under a path (`/api`): the refresh goes
+  // there, not to the bare origin, which is the web app (#378).
+  it('refreshes under the API base path, not at the origin', async () => {
+    const seen: string[] = []
+    fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
+      const path = pathnameOf(input)
+      seen.push(path)
+      if (path === '/api/auth/refresh') return new Response(null, { status: 200 })
+      if (path === '/api/dataset') {
+        return seen.filter((p) => p === '/api/dataset').length === 1
+          ? new Response(null, { status: 401 })
+          : jsonResponse(200, [])
+      }
+      return new Response(null, { status: 404 })
+    })
+
+    const client = await loadClient()
+    client.setConfig({ baseUrl: 'http://localhost:8020/api' })
+    const result = await client.get({ url: '/dataset' })
+
+    expect(seen).toEqual(['/api/dataset', '/api/auth/refresh', '/api/dataset'])
+    expect(result.response?.status).toBe(200)
+  })
 })

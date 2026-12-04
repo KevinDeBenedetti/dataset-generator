@@ -29,14 +29,16 @@ def world(test_db, datasets_db, monkeypatch, client_for):
     return {"alice": alice, "api": client_for(alice, real_credentials=True), "hub": hub}
 
 
-def _recipe(world, data=CSV, visibility="private", steps=None):
+def _recipe(
+    world, data=CSV, visibility="private", steps=None, licence="Licence Ouverte 2.0"
+):
     api = world["api"]
     source = api.post(
         "/data-sources/upload",
         files={"file": ("c.csv", data.encode())},
         data={
             "name": f"Source {len(data)} {visibility}",
-            "licence": "Licence Ouverte 2.0",
+            "licence": licence,
         },
     ).json()
     return api.post(
@@ -101,6 +103,58 @@ def test_a_first_scheduled_run_publishes_what_passes(world, test_db):
     assert review.decision == "approved" and review.reviewer_id is None
 
 
+def test_a_hub_error_leaves_the_scheduled_draft_for_review(world, test_db):
+    """The repo was made public on the Hub: the run keeps its draft, waiting
+    for a review, and says why it did not publish (#361, ADR 0006)."""
+    from server.services.draft_store import get_store
+
+    alice, hub, api = world["alice"], world["hub"], world["api"]
+    recipe = _recipe(world)
+    row = _due(test_db, alice.id, recipe["id"])
+    [first] = queue_due()
+    _claim(test_db, first)
+    assert _execute(first) == "published"
+    hub.set_private("alice/communes", False)
+    api.patch(f"/recipes/{recipe['id']}", json={"steps": [{"op": "limit", "rows": 5}]})
+    row.next_run_at = datetime.now(timezone.utc) - timedelta(minutes=1)
+    test_db.commit()
+    [run_id] = queue_due()
+    _claim(test_db, run_id)
+    assert _execute(run_id) == "succeeded"
+    test_db.expire_all()
+    run = test_db.get(JobRun, run_id)
+    assert run.status == "succeeded"
+    assert run.draft is not None and run.draft["rows"] == 5
+    assert get_store().path(alice.id, run_id, "data.parquet").is_file()
+    assert any("expose" in e for e in run.result["errors"]), run.result
+    assert test_db.query(Publication).count() == 1  # the first run's only
+
+
+def test_an_older_draft_approved_after_a_newer_publication_is_refused(world, test_db):
+    """Two drafts for one repo: once the newer one is published, approving
+    the older one would put its rows back over it — a moved dataset (#362)."""
+    api = world["api"]
+    older, newer = _recipe(world), _recipe(world, data=CSV + "21;Commune 21\n")
+
+    def drafted(recipe):
+        resp = api.post(f"/recipes/{recipe['id']}/run", json={})
+        assert resp.status_code == 202, resp.text
+        run_id = resp.json()["id"]
+        _claim(test_db, run_id)
+        assert _execute(run_id) == "succeeded"
+        return run_id
+
+    first, second = drafted(older), drafted(newer)
+    approve = {"decision": "approved"}
+    assert api.post(f"/runs/{second}/review", json=approve).status_code == 200
+    refused = api.post(f"/runs/{first}/review", json=approve)
+    assert refused.status_code == 409, refused.text
+    assert "changed on Hugging Face" in refused.json()["detail"]
+    assert test_db.query(Publication).count() == 1
+    test_db.expire_all()
+    assert test_db.get(JobRun, first).status == "succeeded"  # still to review
+
+
 def test_an_unchanged_source_starts_no_run(world, test_db):
     alice = world["alice"]
     recipe = _recipe(world)
@@ -126,7 +180,14 @@ def test_an_edited_recipe_runs_again(world, test_db):
     api.patch(f"/recipes/{recipe['id']}", json={"steps": [{"op": "limit", "rows": 5}]})
     row.next_run_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     test_db.commit()
-    assert len(queue_due()) == 1
+    [second] = queue_due()
+    # The source is the same file: the new steps still make a new draft (#360).
+    _claim(test_db, second)
+    assert _execute(second) == "published"
+    test_db.expire_all()
+    run = test_db.get(JobRun, second)
+    assert run.draft["rows"] == 5
+    assert run.result["metrics"][0][0] != "Unchanged"
 
 
 def test_a_changed_data_gouv_resource_runs(world, test_db, monkeypatch):
@@ -191,6 +252,20 @@ def test_a_blocking_rule_leaves_a_draft_for_review(world, test_db):
     assert listed[0]["to_review"] is True
 
 
+def test_a_licence_that_forbids_public_is_reported_on_the_run(world, test_db):
+    """The draft waits for a review, and the run says why (#361)."""
+    alice, hub = world["alice"], world["hub"]
+    recipe = _recipe(world, visibility="public", licence="All rights reserved")
+    _due(test_db, alice.id, recipe["id"])
+    [run_id] = queue_due()
+    _claim(test_db, run_id)
+    assert _execute(run_id) == "succeeded"
+    test_db.expire_all()
+    run = test_db.get(JobRun, run_id)
+    assert any("redistribution" in e for e in run.result["errors"]), run.result
+    assert not hub.exists("alice/communes")
+
+
 def test_a_schedule_that_does_not_publish_stops_at_a_draft(world, test_db):
     alice, hub = world["alice"], world["hub"]
     recipe = _recipe(world)
@@ -246,6 +321,12 @@ def test_a_source_without_a_cheap_check_is_compared_after_the_fetch(
         return False
 
     monkeypatch.setattr(UploadConnector, "unchanged", maybe)
+
+    def no_build(*args, **kwargs):  # nothing is built (or sent to an LLM) for it
+        raise AssertionError("an unchanged run built its draft")
+
+    monkeypatch.setattr("server.services.recipe_runs._build", no_build)
+    monkeypatch.setattr("server.services.recipe_runs._llm_draft", no_build)
     row.next_run_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     test_db.commit()
     [second] = queue_due()
@@ -272,4 +353,10 @@ def test_new_reading_options_run_again(world, test_db):
     api.patch(f"/data-sources/{source['id']}", json={"config": config})
     row.next_run_at = datetime.now(timezone.utc) - timedelta(minutes=1)
     test_db.commit()
-    assert len(queue_due()) == 1
+    [second] = queue_due()
+    _claim(test_db, second)
+    _execute(second)
+    test_db.expire_all()
+    run = test_db.get(JobRun, second)
+    assert run.draft is not None
+    assert run.result["metrics"][0][0] != "Unchanged"

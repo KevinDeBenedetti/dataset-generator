@@ -209,33 +209,26 @@ def test_platform_switches_override_and_reset_the_env(app, root, test_db, monkey
     monkeypatch.setattr(config, "allow_signup", True)
     client = _as(app, root)
     switches = {s["key"]: s for s in client.get("/admin/platform").json()["settings"]}
+    # No sign-in reads Hugging Face organisations yet (#321, #349): the orgs
+    # policy and its lists are not offered (#368).
     assert switches["signup_policy"] == {
         "key": "signup_policy",
         "label": switches["signup_policy"]["label"],
         "value": "open",
         "overridden": False,
-        "choices": ["closed", "orgs", "open"],
+        "choices": ["closed", "open"],
     }
+    assert "signup_orgs" not in switches and "signup_usernames" not in switches
 
     saved = client.put(
-        "/admin/platform",
-        json={
-            "settings": {
-                "signup_policy": "orgs",
-                "signup_orgs": ["@Open-Data-Lab"],
-                "signup_usernames": ["Alice"],
-            }
-        },
+        "/admin/platform", json={"settings": {"signup_policy": "closed"}}
     )
     assert saved.status_code == 200
     by_key = {s["key"]: s for s in saved.json()["settings"]}
-    assert by_key["signup_policy"]["value"] == "orgs"
+    assert by_key["signup_policy"]["value"] == "closed"
     assert by_key["signup_policy"]["overridden"]
-    assert by_key["signup_orgs"]["value"] == ["open-data-lab"]
-    assert by_key["signup_usernames"]["value"] == ["alice"]
     assert platform.allow_signup() is False
-    providers = _as(app, None).get("/auth/providers").json()
-    assert providers["signup_open"] is True  # members and invitations may still
+    assert _as(app, None).get("/auth/providers").json()["signup_open"] is False
 
     entry = test_db.scalar(
         select(AuditLog)
@@ -243,19 +236,38 @@ def test_platform_switches_override_and_reset_the_env(app, root, test_db, monkey
         .order_by(AuditLog.created_at.desc())
     )
     assert entry.detail["before"]["signup_policy"] == "open"
-    assert entry.detail["changes"]["signup_policy"] == "orgs"
+    assert entry.detail["changes"]["signup_policy"] == "closed"
 
     reset = client.put("/admin/platform", json={"settings": {"signup_policy": None}})
     assert {s["key"]: s for s in reset.json()["settings"]}["signup_policy"][
         "overridden"
     ] is False
+    assert _as(app, None).get("/auth/providers").json()["signup_open"] is True
+
+
+def test_an_instance_left_on_the_orgs_policy_reads_as_closed(app, root, test_db):
+    """Set before #368: no sign-in can satisfy it, so it is shown, and served
+    to the login page, as the closed policy it behaves as."""
+    from server.models.platform_settings import PlatformSetting
+
+    test_db.add(PlatformSetting(key="signup_policy", value="orgs"))
+    test_db.add(PlatformSetting(key="signup_usernames", value=["alice"]))
+    test_db.commit()
+    platform.clear_cache()
+    assert _as(app, None).get("/auth/providers").json()["signup_open"] is False
+    switches = {
+        s["key"]: s for s in _as(app, root).get("/admin/platform").json()["settings"]
+    }
+    assert switches["signup_policy"]["value"] == "closed"
 
 
 @pytest.mark.parametrize(
     "settings",
     [
         {"signup_policy": "anyone"},
-        {"signup_orgs": ["not an org!"]},
+        {"signup_policy": "orgs"},
+        {"signup_orgs": ["open-data-lab"]},
+        {"signup_usernames": ["alice"]},
         {"allow_signup": True},
         {"allowed_llm_hosts": ["not a host"]},
         {"allowed_llm_hosts": "gateway.example.com"},

@@ -317,7 +317,9 @@ def providers() -> ProvidersResponse:
     return ProvidersResponse(
         providers=[ProviderInfo(**p) for p in list_providers()],
         local_login=config.enable_local_login,
-        signup_open=platform.signup_possible(),
+        # A first SSO sign-in creates an account only under the open policy
+        # (services/identities.py): the login page promises nothing else (#368).
+        signup_open=platform.allow_signup(),
         admin_totp=admin_secrets.totp_enabled(),
     )
 

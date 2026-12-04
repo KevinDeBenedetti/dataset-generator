@@ -196,7 +196,8 @@ def _rest_rate(text: Optional[str]) -> float:
 
     most = RestConfig.model_fields["rate_limit_per_s"].metadata
     ceiling = next(m.le for m in most if getattr(m, "le", None) is not None)
-    return max(min(round(published * RATE_SHARE, 4), ceiling), 0.0001)
+    floor = next(m.ge for m in most if getattr(m, "ge", None) is not None)
+    return max(min(round(published * RATE_SHARE, 4), ceiling), floor)
 
 
 def _https(url: Any) -> Optional[str]:
@@ -394,7 +395,10 @@ class DatagouvConnector:
             url, dest / name, max_bytes=limits.max_bytes, allowed_hosts=HOSTS, what=WHAT
         )
         if fmt == "csv.gz":
-            path = _gunzip(path, dest / "resource.csv", limits.max_bytes)
+            # Off the event loop: unzipping up to the size cap takes a while.
+            path = await asyncio.to_thread(
+                _gunzip, path, dest / "resource.csv", limits.max_bytes
+            )
             fmt = "csv"
         hints: Dict[str, Any] = {}
         if fmt in ("csv", "tsv") and _tabular(resource):
@@ -403,7 +407,9 @@ class DatagouvConnector:
                 hints = _hints(profile)
             except ConnectorError:
                 hints = {}  # the profile only helps: the file is read anyway
-        sniffed = sniff(path, path.name, {"format": fmt, **hints})
+        sniffed = await asyncio.to_thread(
+            sniff, path, path.name, {"format": fmt, **hints}
+        )
         return path, sniffed.format, sniffed.options
 
     async def _fetch_tabular(self, cfg: DatagouvConfig, dest: Path, limits: Limits):
@@ -494,6 +500,8 @@ def _hints(profile: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _gunzip(path: Path, target: Path, max_bytes: int) -> Path:
+    """``path`` unzipped to ``target``. Whatever happens, the .gz goes; on a
+    failure the partial target goes too, so nothing counts against the quota."""
     written = 0
     try:
         with gzip.open(path, "rb") as src, target.open("wb") as out:
@@ -504,10 +512,13 @@ def _gunzip(path: Path, target: Path, max_bytes: int) -> Path:
                         f"The file is larger than {max_bytes // 1024**2} MB once unzipped"
                     )
                 out.write(chunk)
-    except (OSError, EOFError):
+    except BaseException as exc:
         target.unlink(missing_ok=True)
-        raise ConnectorError("The .csv.gz file can't be unzipped") from None
-    path.unlink(missing_ok=True)
+        if isinstance(exc, (OSError, EOFError)):
+            raise ConnectorError("The .csv.gz file can't be unzipped") from None
+        raise
+    finally:
+        path.unlink(missing_ok=True)
     return target
 
 

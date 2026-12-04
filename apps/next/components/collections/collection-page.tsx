@@ -692,7 +692,7 @@ function Misses({
           <thead>
             <tr>
               <th>{t('misses.asked')}</th>
-              <th>{t('misses.ownRow')}</th>
+              <th>{t('misses.expectedRow')}</th>
               <th>{t('misses.cameFirst')}</th>
               <th className="coll-num">{t('misses.rank')}</th>
             </tr>
@@ -701,7 +701,7 @@ function Misses({
             {result.misses.map((miss) => (
               <tr key={miss.row_idx}>
                 <td data-label={t('misses.asked')}>{miss.query}</td>
-                <td data-label={t('misses.ownRow')}>
+                <td data-label={t('misses.expectedRow')}>
                   <Link href={rowHref(collection, miss.row_idx)} className="hint">
                     {t('row', { index: formatCount(miss.row_idx, locale) })}
                   </Link>
