@@ -24,7 +24,7 @@ permissions: {}
 jobs:
   renovate:
     name: Renovate
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/renovate.yml@a1639087895b53759275161acf91a2571a50ca62 # v0.57.0
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/renovate.yml@56265e4ba7818481b7604a042edc9553d7fbbd6a # v0.57.2
     permissions: {}
     with:
       app-client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
