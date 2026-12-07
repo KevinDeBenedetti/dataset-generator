@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.2](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.1...v0.18.2) (2026-12-07)
+
+
+### Chores
+
+* **deps:** lock file maintenance ([3fdbcba](https://github.com/KevinDeBenedetti/dataset-generator/commit/3fdbcba0b93aedb61214592961719c5ffdfa2735))
+
 ## [0.18.1](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.0...v0.18.1) (2026-12-04)
 
 
