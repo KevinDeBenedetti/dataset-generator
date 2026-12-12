@@ -26,6 +26,16 @@
       "minimumReleaseAge": null
     },
     {
+      "description": "The preset's exemption of the account's own github-workflows releases again, since the week above comes after it.",
+      "matchPackageNames": ["KevinDeBenedetti/github-workflows", "KevinDeBenedetti/github-workflows/**"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Dev dependencies keep their ranges, against config:best-practices' :pinDevDependencies. A pin has no release date (renovatebot/renovate#40288), and bun reports no locked version, so a pin takes the newest release in the range: exempt from the week (rule above), it brings in a release that bun's week refuses in bun.lock; held to the week, it would wait forever. With `replace`, a release outside the range replaces it and waits the week like any other update; one inside it reaches bun.lock through the weekly lock file maintenance, under bun's own week.",
+      "matchDepTypes": ["devDependencies"],
+      "rangeStrategy": "replace"
+    },
+    {
       "description": "Renovate gets a release date from Docker Hub only: the ghcr.io images (uv, hadolint) would never pass the soak.",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["ghcr.io/**"],
