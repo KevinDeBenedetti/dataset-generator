@@ -373,3 +373,6 @@ yarn-error.log
 
 urls/
 .claude
+
+# Local agent notes (issue tracker, triage labels, domain docs): never committed
+.agents/

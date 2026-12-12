@@ -1,7 +1,7 @@
 # TODO — history
 
 This file no longer tracks work: tasks, fixes, blocked chores and the owner's
-manual steps are GitHub issues (see `docs/agents/issue-tracker.md`), worked
+manual steps are GitHub issues (see `.agents/issue-tracker.md`), worked
 with `/next-issue`. What it held when it stopped moved there on 2026-11-23
 (#265). Below is the record of what was done before.
 
