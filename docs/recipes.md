@@ -137,7 +137,7 @@ cheaply as its connector allows: a data.gouv.fr resource's checksum (one
 catalogue call), a URL's `ETag` or `Last-Modified` (a conditional `HEAD`: a 304
 means unchanged), an uploaded file (it never changes). When the data source has
 the fingerprint of the last run and the recipe was not edited since, no run
-starts and the schedule says "unchanged since <date>". A data source without a
+starts and the schedule says "unchanged since `<date>`". A data source without a
 cheap check (a REST API) is fetched, and a run that finds the same fingerprint,
 read the same way through the same recipe (its steps, output, model, target and
 visibility) as the last draft, ends there with nothing to review: nothing is built and no
@@ -172,7 +172,7 @@ every run.
 
 A placeholder is `{column}` or `{column|filter}` — `number` (French grouping,
 `139 926`), `decimal` (`49,51`), `date_fr` (`2 janvier 2026`), `lower`,
-`upper`, `title`; `{{` and `}}` print braces. Nothing else is interpreted: no
+`upper`, `title`; <code v-pre>{{</code> and <code v-pre>}}</code> print braces. Nothing else is interpreted: no
 expression, attribute or call, so a template only ever prints values; a
 template is 1 000 characters at most, a rendered field 4 000. A `condition`
 (the `filter` step's operators) applies a template to some rows only;
