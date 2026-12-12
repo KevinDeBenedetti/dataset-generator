@@ -162,7 +162,7 @@ hooks = [
 [[repos]]
 repo = "https://github.com/renovatebot/pre-commit-hooks"
 # renovate: datasource=github-tags depName=renovatebot/pre-commit-hooks
-rev = "fd15e68508449d3fb7e2e9e58775e17065db48ca"  # frozen: 44.264.1
+rev = "357c5ceb112461fcaf9a261859afd767f0a450b7"  # frozen: 45.15.3
 hooks = [
   { id = "renovate-config-validator", name = "🤖 Renovate config", args = [
     "--strict",
