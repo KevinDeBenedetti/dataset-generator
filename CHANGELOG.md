@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.3](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.2...v0.18.3) (2026-12-12)
+
+
+### Chores
+
+* **deps:** keep dev dependency ranges and move the next patch to 16.5.0 ([666a255](https://github.com/KevinDeBenedetti/dataset-generator/commit/666a255c2d79526c1cafcb927ab801e5c8cdd26b)), closes [#403](https://github.com/KevinDeBenedetti/dataset-generator/issues/403)
+* **deps:** update all non-major ([ce81899](https://github.com/KevinDeBenedetti/dataset-generator/commit/ce81899b8dacba5dc7f11098e731ed14370da1c5))
+
 ## [0.18.2](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.1...v0.18.2) (2026-12-07)
 
 

@@ -47,7 +47,7 @@ logger = logging.getLogger(__name__)
 
 # The app's version (release-please updates the marked line), also written in
 # the manifest of every dataset it publishes (hub/provenance.py).
-APP_VERSION = "0.18.2"  # x-release-please-version
+APP_VERSION = "0.18.3"  # x-release-please-version
 logger.setLevel(logging.INFO)
 
 
