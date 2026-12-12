@@ -1,8 +1,8 @@
 diff --git a/dist/esm/server/dev/hot-reloader-turbopack.js b/dist/esm/server/dev/hot-reloader-turbopack.js
-index 9bb593dab4ad6fb9220caff1eee68d4c1e36ad59..78a8a54777197614adae22de3b14fb4458f4068b 100644
+index b33d4bbaf913f63c8421042c581d67c44e1d5e61..3b0cad2304d2254393da0d71d5d8ab72d8c72c10 100644
 --- a/dist/esm/server/dev/hot-reloader-turbopack.js
 +++ b/dist/esm/server/dev/hot-reloader-turbopack.js
-@@ -813,9 +813,12 @@ export async function createHotReloaderTurbopack(opts, serverFields, distDir, re
+@@ -837,9 +837,12 @@ export async function createHotReloaderTurbopack(opts, serverFields, distDir, re
          state.subscriptions.set(id, subscription);
          // Baseline capture and subscription setup are not atomic, so the first
          // emission can be a real update. Ignore only the usual issues-only result.
@@ -17,10 +17,10 @@ index 9bb593dab4ad6fb9220caff1eee68d4c1e36ad59..78a8a54777197614adae22de3b14fb44
                  sendTurbopackMessage(initial.value.value);
              }
 diff --git a/dist/server/dev/hot-reloader-turbopack.js b/dist/server/dev/hot-reloader-turbopack.js
-index 62f64df2f99401cd29d870f20b90cbd6f8fb21f6..4bad9255edd8a74f9829ea3256ea751fc523671f 100644
+index c58f85d7237b139016f47ac31d2752f387571899..490b12b0fb00125c8127cf5819abe869a87cea35 100644
 --- a/dist/server/dev/hot-reloader-turbopack.js
 +++ b/dist/server/dev/hot-reloader-turbopack.js
-@@ -869,9 +869,12 @@ async function createHotReloaderTurbopack(opts, serverFields, distDir, resetFetc
+@@ -893,9 +893,12 @@ async function createHotReloaderTurbopack(opts, serverFields, distDir, resetFetc
          state.subscriptions.set(id, subscription);
          // Baseline capture and subscription setup are not atomic, so the first
          // emission can be a real update. Ignore only the usual issues-only result.

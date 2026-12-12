@@ -3,7 +3,5 @@
 # is caught upstream before it lands here.
 [install]
 minimumReleaseAge = 604800
-# Vetted exact versions let in before the week is up. cross-spawn 7.1.2 fixes
-# GHSA-ghv9-86vm-4v8m (critical, fails `bun audit`); drop the entry once it is
-# a week old (2026-12-06).
-minimumReleaseAgeExcludes = ["cross-spawn@7.1.2"]
+# A security fix younger than a week goes in `minimumReleaseAgeExcludes`, exact
+# versions only, with its reason and the date it can go (docs/development.md).
