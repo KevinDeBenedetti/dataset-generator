@@ -16,11 +16,10 @@ never re-run on its own. A worker runs `WORKER_CONCURRENCY` runs at once
 request, without the worker: it does not count towards `QUOTA_RUNS_PER_DAY`.
 
 Runs start from the app, or on a schedule set in it: a
-[resume's dataset](./resume.md#your-resume-as-a-dataset) and a
 [recipe](./recipes.md) can be regenerated every day, every
 Monday or the 1st of every month at a time of day (UTC). The worker queues the
 due runs with its sweep of stale ones (`job_schedules`, one row per user, job
-and resume or recipe): with the owner's own keys, under the same
+and recipe): with the owner's own keys, under the same
 quotas, never two runs of a job at once, and once after a worker was down
 rather than once per missed time. A schedule whose job already has a run in
 progress (two recipes at the same time, say) is tried again every five
@@ -33,7 +32,7 @@ How the worker is deployed is in [Production](./production.md).
 
 ## Reviewing a Q&A draft
 
-A Q&A job's draft (a [resume's dataset](./resume.md#your-resume-as-a-dataset))
+A Q&A job's draft (a [recipe](./recipes.md)'s Q&A with your model)
 is reviewed on its run's page, with three lists:
 
 - **New**: the pairs generated this run, all included; untick one to leave it

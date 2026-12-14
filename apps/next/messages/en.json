@@ -54,7 +54,6 @@
     "datasets": "Datasets",
     "collections": "Collections",
     "drafts": "Drafts",
-    "resume": "Resume",
     "generate": "Generate",
     "qualityControl": "Quality control",
     "verifyQa": "Verify QA",
@@ -1017,7 +1016,6 @@
     "title": "Review: {name}",
     "fallbackName": "Draft",
     "back": {
-      "resume": "Resume",
       "drafts": "Drafts"
     },
     "publishesTo": "Publishes to <mono>{target}</mono>",
@@ -1092,91 +1090,6 @@
       "pairs": "{count, plural, one {{formatted} pair} other {{formatted} pairs}}",
       "edited": "{count} edited",
       "repo": "private repo <mono>{target}</mono>"
-    }
-  },
-  "resume": {
-    "title": "Resume",
-    "subtitle": "Your resumes on Reactive Resume, read with the server's API key. Pick one to read it as text: its sections and descriptions, hidden ones left out.",
-    "reading": "Reading the resume…",
-    "problem": {
-      "connectTitle": "Connect Reactive Resume",
-      "adminsTitle": "Admins only",
-      "readFailedTitle": "Couldn't read Reactive Resume",
-      "connectDescription": "Set REACTIVE_RESUME_API_KEY on the server, and REACTIVE_RESUME_URL for a self-hosted instance (blank: rxresu.me), then reload this page.",
-      "adminsDescription": "The resumes are read with the server’s own Reactive Resume key: only an admin sees them."
-    },
-    "list": {
-      "loading": "Listing your resumes…",
-      "count": "{count} on {instance}",
-      "public": "public",
-      "locked": "locked",
-      "updated": "updated {ago}",
-      "emptyTitle": "No resume yet",
-      "emptyDescription": "The API key's account on {instance} holds no resume."
-    },
-    "view": {
-      "fallbackName": "Resume",
-      "summary": "Summary",
-      "nothingVisible": "Nothing visible in this resume yet."
-    },
-    "dataset": {
-      "loading": "Reading the dataset settings…",
-      "title": "Hugging Face dataset",
-      "description": "Q&A pairs about you from this resume: exact facts from its fields (never the phone number) and pairs generated per section, deduplicated and checked against the text. Published to a private dataset.",
-      "publishesTo": "Publishes to",
-      "targetInvalid": "A dataset id: namespace/name",
-      "language": "Language",
-      "languages": {
-        "auto": "The resume’s own",
-        "en": "English",
-        "fr": "French"
-      },
-      "model": "Model",
-      "scheduleHint": "At {time} UTC. A run whose resume hasn't changed stops early, with no model call.",
-      "saveSettings": "Save the settings",
-      "saveFirst": "Save the settings first",
-      "generate": "Generate a draft",
-      "fullRefresh": "Regenerate every section",
-      "forget": "Forget the settings",
-      "saved": "Dataset settings saved",
-      "queued": "Generation queued: it stops at a draft to review",
-      "forgotten": "Settings forgotten; the dataset stays",
-      "nextRun": "Next scheduled run: {date}"
-    },
-    "embedding": {
-      "none": "No embedding model: the duplicate and grounding checks compare words. <link>Pick one on Models</link>",
-      "hint": "Embedding checks: <mono>{model}</mono> ({whose}, {measured}) · <link>change it on Models</link>",
-      "yours": "yours",
-      "server": "the server’s",
-      "measured": "measured",
-      "notMeasured": "not measured"
-    },
-    "run": {
-      "errors": "{count, plural, one {# section not generated — it is tried again next run} other {# sections not generated — they are tried again next run}}",
-      "queued": "Queued — waiting for a worker.",
-      "generating": "Generating… {done}/{total} sections",
-      "generatingLabel": "Generating… {done}/{total} sections · {label}",
-      "cancelling": "Cancelling…",
-      "publishing": "Publishing to Hugging Face…",
-      "published": "Published {date} · <link>Open the dataset</link>",
-      "publishedUndated": "Published · <link>Open the dataset</link>",
-      "new": "<b>{count}</b> new",
-      "kept": "<b>{count}</b> kept",
-      "heldOut": "<b>{count}</b> held out",
-      "removed": "<b>{count}</b> removed",
-      "dropped": "<b>{count}</b> dropped",
-      "droppedTitle": "Failed the checks: trivial, duplicated, or graded wrong",
-      "checks": "Embedding checks: {result}",
-      "checksModel": "Embedding checks ({model}): {result}",
-      "heldOutReview": "Some pairs were held out: review them to publish them too.",
-      "draftReady": "Draft ready: review it before it goes to Hugging Face.",
-      "review": "Review",
-      "unchanged": "{date}: nothing changed since the published version — no model call.",
-      "unchangedUndated": "Nothing changed since the published version — no model call.",
-      "cancelled": "The last generation was cancelled.",
-      "interrupted": "The last generation was interrupted (its worker stopped). Generate again.",
-      "failed": "The last generation failed: {error}",
-      "unknownError": "unknown error"
     }
   },
   "collections": {

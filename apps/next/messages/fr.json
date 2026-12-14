@@ -54,7 +54,6 @@
     "datasets": "Jeux de données",
     "collections": "Collections",
     "drafts": "Brouillons",
-    "resume": "CV",
     "generate": "Générer",
     "qualityControl": "Contrôle qualité",
     "verifyQa": "Vérifier les Q/R",
@@ -1017,7 +1016,6 @@
     "title": "Relecture : {name}",
     "fallbackName": "Brouillon",
     "back": {
-      "resume": "CV",
       "drafts": "Brouillons"
     },
     "publishesTo": "Publication vers <mono>{target}</mono>",
@@ -1092,91 +1090,6 @@
       "pairs": "{count, plural, one {{formatted} paire} other {{formatted} paires}}",
       "edited": "{count, plural, one {# modifiée} other {# modifiées}}",
       "repo": "dépôt privé <mono>{target}</mono>"
-    }
-  },
-  "resume": {
-    "title": "CV",
-    "subtitle": "Vos CV sur Reactive Resume, lus avec la clé d'API du serveur. Choisissez-en un pour le lire sous forme de texte : ses sections et ses descriptions, sans celles qui sont masquées.",
-    "reading": "Lecture du CV…",
-    "problem": {
-      "connectTitle": "Connecter Reactive Resume",
-      "adminsTitle": "Réservé aux administrateurs",
-      "readFailedTitle": "Impossible de lire Reactive Resume",
-      "connectDescription": "Définissez REACTIVE_RESUME_API_KEY sur le serveur, et REACTIVE_RESUME_URL pour une instance auto-hébergée (vide : rxresu.me), puis rechargez cette page.",
-      "adminsDescription": "Les CV sont lus avec la clé Reactive Resume du serveur : seul un administrateur les voit."
-    },
-    "list": {
-      "loading": "Récupération de la liste de vos CV…",
-      "count": "{count} sur {instance}",
-      "public": "public",
-      "locked": "verrouillé",
-      "updated": "mis à jour {ago}",
-      "emptyTitle": "Aucun CV pour l'instant",
-      "emptyDescription": "Le compte de la clé d'API sur {instance} ne contient aucun CV."
-    },
-    "view": {
-      "fallbackName": "CV",
-      "summary": "Résumé",
-      "nothingVisible": "Rien de visible dans ce CV pour l'instant."
-    },
-    "dataset": {
-      "loading": "Lecture des paramètres du jeu de données…",
-      "title": "Jeu de données Hugging Face",
-      "description": "Des paires Q/R sur vous, tirées de ce CV : des faits exacts issus de ses champs (jamais le numéro de téléphone) et des paires générées par section, dédoublonnées et vérifiées par rapport au texte. Publiées dans un jeu de données privé.",
-      "publishesTo": "Publie dans",
-      "targetInvalid": "Un identifiant de jeu de données : espace-de-noms/nom",
-      "language": "Langue",
-      "languages": {
-        "auto": "Celle du CV",
-        "en": "Anglais",
-        "fr": "Français"
-      },
-      "model": "Modèle",
-      "scheduleHint": "À {time} UTC. Une exécution dont le CV n'a pas changé s'arrête tôt, sans appel au modèle.",
-      "saveSettings": "Enregistrer les paramètres",
-      "saveFirst": "Enregistrez d'abord les paramètres",
-      "generate": "Générer un brouillon",
-      "fullRefresh": "Régénérer toutes les sections",
-      "forget": "Oublier les paramètres",
-      "saved": "Paramètres du jeu de données enregistrés",
-      "queued": "Génération mise en file d'attente : elle s'arrête à un brouillon à relire",
-      "forgotten": "Paramètres oubliés ; le jeu de données est conservé",
-      "nextRun": "Prochaine exécution planifiée : {date}"
-    },
-    "embedding": {
-      "none": "Aucun modèle d'embedding : les contrôles de doublons et d'ancrage comparent les mots. <link>Choisissez-en un dans Modèles</link>",
-      "hint": "Contrôles par embedding : <mono>{model}</mono> ({whose}, {measured}) · <link>changez-le dans Modèles</link>",
-      "yours": "le vôtre",
-      "server": "celui du serveur",
-      "measured": "mesuré",
-      "notMeasured": "non mesuré"
-    },
-    "run": {
-      "errors": "{count, plural, one {# section non générée — elle sera retentée à la prochaine exécution} other {# sections non générées — elles seront retentées à la prochaine exécution}}",
-      "queued": "En file d'attente — en attente d'un worker.",
-      "generating": "Génération… {done}/{total} sections",
-      "generatingLabel": "Génération… {done}/{total} sections · {label}",
-      "cancelling": "Annulation…",
-      "publishing": "Publication sur Hugging Face…",
-      "published": "Publié le {date} · <link>Ouvrir le jeu de données</link>",
-      "publishedUndated": "Publié · <link>Ouvrir le jeu de données</link>",
-      "new": "<b>{count}</b> nouvelles",
-      "kept": "<b>{count}</b> conservées",
-      "heldOut": "<b>{count}</b> mises de côté",
-      "removed": "<b>{count}</b> supprimées",
-      "dropped": "<b>{count}</b> écartées",
-      "droppedTitle": "Ont échoué aux contrôles : triviales, en double ou jugées fausses",
-      "checks": "Contrôles par embedding : {result}",
-      "checksModel": "Contrôles par embedding ({model}) : {result}",
-      "heldOutReview": "Certaines paires ont été mises de côté : relisez-les pour les publier aussi.",
-      "draftReady": "Brouillon prêt : relisez-le avant qu'il ne parte sur Hugging Face.",
-      "review": "Relire",
-      "unchanged": "{date} : rien n'a changé depuis la version publiée — aucun appel au modèle.",
-      "unchangedUndated": "Rien n'a changé depuis la version publiée — aucun appel au modèle.",
-      "cancelled": "La dernière génération a été annulée.",
-      "interrupted": "La dernière génération a été interrompue (son worker s'est arrêté). Relancez la génération.",
-      "failed": "La dernière génération a échoué : {error}",
-      "unknownError": "erreur inconnue"
     }
   },
   "collections": {

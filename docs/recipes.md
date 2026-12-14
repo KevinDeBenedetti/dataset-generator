@@ -187,8 +187,7 @@ read by the **Datasets** pages.
 ## Q&A with your model
 
 With `"generator": "llm"`, the rows become text **sources** your model turns
-into question/answer pairs, through the same incremental build as the resume
-datasets:
+into question/answer pairs, through the incremental Q&A build:
 
 ```json
 {
@@ -214,8 +213,7 @@ your OpenAI-compatible key from **Settings**; the preview says when it is
 missing. Before calling it, the run estimates the tokens a full run would
 spend and refuses above `QUOTA_TOKENS_PER_RUN` (2 000 000 by default); the
 preview shows the estimate. The draft is reviewed pair by pair and published
-to the repo's `train.jsonl` with its review list and manifest, like a resume
-Q&A dataset.
+to the repo's `train.jsonl` with its review list and manifest.
 
 ## Corpus documents
 

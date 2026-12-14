@@ -25,7 +25,7 @@ class JobSchedule(Base):
     """A job's saved options for one user, and when the worker runs it.
 
     One row per owner, job and ``scope`` — what of the job's the row is about
-    (a resume's id for ``resume-qa``; empty for a whole-account job). The
+    (a recipe's id for ``recipe``; empty for a whole-account job). The
     ``options`` are the run's (jobs/registry.py); ``every`` is ``day``,
     ``week`` or ``month`` at ``at_hour``:``at_minute`` UTC, or null when the
     options are only kept for the runs the user starts. ``next_run_at`` is

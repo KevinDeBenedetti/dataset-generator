@@ -1,7 +1,7 @@
 """The incremental Q&A build, and what every Q&A job shares.
 
-A Q&A job (the resume Q&A, jobs/resume_qa.py; a recipe's LLM Q&A,
-generators/qa_llm.py) makes the next version of a dataset from the published one.
+A Q&A job (a recipe's LLM Q&A, generators/qa_llm.py) makes the next version
+of a dataset from the published one.
 This module holds what that takes, whatever the pairs are about:
 
 * the pairs and the dataset (:class:`QAPair`, :class:`QADataset`), cleaning,
@@ -124,7 +124,8 @@ class QAPair:
     repo: Optional[str] = None
     model: Optional[str] = None
     id: Optional[str] = None
-    # What made the pair ("resume", "recipe"); a row that names none is "unknown".
+    # What made the pair ("recipe"; "resume" in older datasets); a row that names
+    # none is "unknown".
     source: str = "unknown"
     confidence: Optional[float] = None
     # Source keys (see source_key) the pair was generated from — what lets the
@@ -944,7 +945,7 @@ class Task:
 
 @dataclass
 class TaskGroup:
-    """Tasks made one after another (a repo's calls, a resume section's):
+    """Tasks made one after another (a source's calls):
     groups run side by side, and progress counts them. ``name`` is what the
     progress shows."""
 

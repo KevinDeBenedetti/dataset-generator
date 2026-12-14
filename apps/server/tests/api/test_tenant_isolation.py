@@ -70,7 +70,7 @@ def bobs_data(bob, test_db, datasets_db):
     test_db.add(
         JobRun(
             id=RUN_ID,
-            job_id="resume-qa",
+            job_id="recipe",
             owner_id=bob.id,
             status="succeeded",
             options={},
@@ -231,17 +231,6 @@ _NOT_RESOURCE_ROUTES = {
     ("GET", "/me/identities"),
     ("GET", "/me/export"),
     ("DELETE", "/me"),
-    # Reactive Resume: admins only, read with the server's own key — nothing
-    # stored per user (tests/api/test_resumes.py checks the gate).
-    ("GET", "/resumes"),
-    ("GET", "/resumes/{resume_id}"),
-    # A resume's dataset settings: keyed by the caller's own id and the
-    # resume's (a Reactive Resume id, not a row of ours), so another user's
-    # answer 404 by construction; admins only (tests/api/test_resumes.py).
-    ("GET", "/resumes/{resume_id}/dataset"),
-    ("PUT", "/resumes/{resume_id}/dataset"),
-    ("DELETE", "/resumes/{resume_id}/dataset"),
-    ("POST", "/resumes/{resume_id}/dataset/run"),
     # The backoffice: admins only (tests/api/test_admin.py walks every route).
     ("GET", "/admin/users"),
     ("GET", "/admin/users/{user_id}"),

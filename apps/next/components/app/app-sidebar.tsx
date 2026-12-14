@@ -27,7 +27,6 @@ type NavItem = {
     | 'datasets'
     | 'collections'
     | 'drafts'
-    | 'resume'
     | 'generate'
     | 'qualityControl'
     | 'verifyQa'
@@ -58,7 +57,6 @@ const NAV: {
     label: 'otherGenerators',
     items: [
       { icon: 'fileText', label: 'drafts', href: '/drafts' },
-      { icon: 'user', label: 'resume', href: '/resume', adminOnly: true },
       { icon: 'sparkles', label: 'generate', href: '/generate' },
     ],
   },

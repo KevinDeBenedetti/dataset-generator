@@ -152,7 +152,6 @@
   },
   "metric_values": {
     "none": "aucun",
-    "the resume hasn't changed": "le CV n'a pas changé",
     "nothing new to compare": "rien de nouveau à comparer",
     "off: no embedding model, the words are compared": "désactivés : aucun modèle d'embedding, les mots sont comparés",
     "summary": {
@@ -184,9 +183,6 @@
     "the last column can't be dropped": "la dernière colonne ne peut pas être supprimée",
     "At most {limit} steps": "{limit} étapes au plus",
     "Unknown job '{job}'": "Tâche inconnue « {job} »",
-    "The resume has nothing visible to generate from": "Le CV n'a rien de visible à partir de quoi générer",
-    "Reactive Resume has no resume '{id}' any more": "Reactive Resume n'a plus de CV « {id} »",
-    "The dataset repo is required (e.g. 'kevindb/resume-qa')": "Le dépôt du jeu de données est requis (par ex. « kevindb/resume-qa »)",
     "LLM returned no usable pairs (empty or unparseable) after retry": "Le LLM n'a renvoyé aucune paire exploitable (vide ou illisible) après une nouvelle tentative",
     "Your Hugging Face token is required (add it in Settings)": "Votre jeton Hugging Face est requis (ajoutez-le dans les Paramètres)",
     "could not read the previous dataset from {repo}: {error} — run with full_refresh to regenerate from scratch": "impossible de lire le jeu de données précédent depuis {repo} : {error} — relancez avec une régénération complète pour repartir de zéro",
@@ -231,7 +227,6 @@
     "The file is larger than {size} MB": "Le fichier dépasse {size} Mo",
     "Uploaded file is empty": "Le fichier envoyé est vide",
     "Recipe '{recipe}' has no schedule yet": "La recette « {recipe} » n'a pas encore de planification",
-    "No dataset settings for resume '{resume}' yet": "Pas encore de paramètres de jeu de données pour le CV « {resume} »",
     "Dataset '{dataset}' not found": "Jeu de données « {dataset} » introuvable",
     "'{job}' has no schedule yet": "« {job} » n'a pas encore de planification",
     "'{model}' is not an embedding model of your endpoint": "« {model} » n'est pas un modèle d'embedding de votre endpoint",

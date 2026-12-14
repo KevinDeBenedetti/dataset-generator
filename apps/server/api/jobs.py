@@ -69,7 +69,7 @@ async def post_job_run(
     """
     spec = JOBS.get(job_id)
     if spec is not None and not spec.listed:
-        # Started from its own page (a recipe, a resume, a collection).
+        # Started from its own page (a recipe, a collection).
         raise HTTPException(status_code=404, detail=f"Unknown job '{job_id}'")
     try:
         return JobRunOut(
@@ -92,8 +92,8 @@ async def post_job_run(
 
 
 def _scheduled_job(job_id: str) -> None:
-    """Only the jobs of the Jobs page: a recipe and a resume have their own
-    schedule routes (api/recipes.py, api/resumes.py)."""
+    """Only the jobs of the Jobs page: a recipe has its own schedule routes
+    (api/data_sources.py)."""
     spec = JOBS.get(job_id)
     if spec is None or not spec.listed:
         raise HTTPException(status_code=404, detail=f"Unknown job '{job_id}'")

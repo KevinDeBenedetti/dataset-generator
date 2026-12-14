@@ -25,7 +25,6 @@ from server.api import (
     prompts,
     me,
     quality_rules,
-    resumes,
     runs,
 )
 from server.services.auth import ensure_secret_is_safe, get_current_user
@@ -287,7 +286,6 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.include_router(data_sources.recipes_router, dependencies=auth_required)
     app.include_router(data_sources.connectors_router, dependencies=auth_required)
     app.include_router(runs.router, dependencies=auth_required)
-    app.include_router(resumes.router, dependencies=auth_required)
     app.include_router(q_a.router, dependencies=auth_required)
     app.include_router(models.router, dependencies=auth_required)
     app.include_router(agent.router, dependencies=auth_required)
