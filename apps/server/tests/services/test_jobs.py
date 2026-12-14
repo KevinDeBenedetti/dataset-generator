@@ -142,7 +142,7 @@ def fake_jobs(monkeypatch):
 def test_only_listed_jobs_are_in_the_catalogue():
     listed = {j["id"] for j in list_jobs(OWNER, FULL)}
     assert listed == {DRAFT_JOB, DIRECT_JOB}
-    assert not {"resume-qa", "recipe", "generation-draft"} & listed
+    assert not {"recipe", "generation-draft"} & listed
 
 
 def test_list_jobs_reports_what_to_add_in_settings_per_user():

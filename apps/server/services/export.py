@@ -3,8 +3,8 @@
 * ``account.json`` — email, role, dates, linked sign-in providers;
 * ``settings.json`` — integration settings, model defaults, quality rules,
   and *which* keys are saved (not their values);
-* ``schedules.json`` — the jobs' saved options and presets (a resume's dataset
-  settings and when it is regenerated);
+* ``schedules.json`` — the jobs' saved options and presets (a recipe's
+  schedule and when it runs again);
 * ``collections.json`` — the vector collections: the split each is built from,
   its columns, model and latest retrieval test (the vectors are derived data);
 * ``datasets/<name>.jsonl`` — every Q/A pair of each dataset.

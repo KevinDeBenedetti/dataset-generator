@@ -270,17 +270,6 @@ class Config:
         default_factory=lambda: _flag("SERVER_LLM_FOR_ADMINS", False)
     )
 
-    # --- Reactive Resume (services/reactive_resume.py) ----------------------
-    # The Resume page lists what this API key of the operator's account can
-    # read, on this instance (its root; blank: the hosted https://rxresu.me).
-    # Server secrets, so only admins reach them (api/resumes.py).
-    reactive_resume_url: str = field(
-        default_factory=lambda: _env("REACTIVE_RESUME_URL", "")
-    )
-    reactive_resume_api_key: str = field(
-        default_factory=lambda: _env("REACTIVE_RESUME_API_KEY", ""), repr=False
-    )
-
     # --- Jobs ---------------------------------------------------------------
     # Workers (python -m server.worker, services/queue.py). EMBEDDED_WORKER runs
     # one inside the API process (`make dev-local`).

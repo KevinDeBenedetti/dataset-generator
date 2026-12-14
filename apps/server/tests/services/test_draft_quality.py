@@ -111,7 +111,8 @@ def test_a_recipe_draft_checks_new_and_held_out_pairs_only(db, owner, test_db):
 
 
 def test_the_rules_spare_the_exact_facts(db, owner, test_db):
-    """A resume's or a profile's facts are short by design: not flagged."""
+    """The profile and repo facts of an older draft are short by design: not
+    flagged."""
     fact = {**_pair("f", "Where is Kevin based?", "Lyon."), "category": "profile"}
     repo = {**_pair("r", "What language is alpha in?", "Go."), "category": "repo"}
     written = {

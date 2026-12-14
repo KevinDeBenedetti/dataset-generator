@@ -1,8 +1,8 @@
 """Job schedules: a job's saved options per user, and the runs the worker
 queues by itself (models/job_schedule.py).
 
-A schedule is one row per owner, job and scope — the resume Q&A job keeps one
-per resume. It holds the options a run copies, the model, and an optional
+A schedule is one row per owner, job and scope — the recipe job keeps one
+per recipe. It holds the options a run copies, the model, and an optional
 preset at a time of day (UTC): every ``day``, every ``week`` (on Mondays) or
 every ``month`` (on the 1st) — a fixed calendar, so a schedule never drifts.
 The worker's loop calls :func:`queue_due` with its other sweeps: a due row is

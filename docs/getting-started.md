@@ -159,8 +159,6 @@ Images built before this start-up install don't have it: run
 
 - [Datasets on Hugging Face](./datasets.md) — browsing, statistics and versions
   of the published datasets
-- [Reactive Resume](./resume.md) — your resumes, listed and read as text
-  (admins)
 - [Vector collections](./collections.md) — embedding a split into Qdrant,
   searching it and testing its retrieval
 - [Configuration](./configuration.md) — `.env`, what `ENVIRONMENT` decides, the

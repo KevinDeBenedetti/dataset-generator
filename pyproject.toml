@@ -13,8 +13,8 @@ dependencies = [
     # client is built on it. The app's own HTTP calls use httpx2 below.
     "httpx>=0.28.1",
     # The HTTP stack of openai 3.x, and of every client the app builds: the
-    # outbound-request guard (core/net.py), the data-source connectors, Reactive
-    # Resume, the key checks and the reindex call.
+    # outbound-request guard (core/net.py), the data-source connectors, the key
+    # checks and the reindex call.
     "httpx2>=2.13.1",
     # Capped below 4.0 until the provider (services/providers/openai.py) is
     # checked against the 4.x client.

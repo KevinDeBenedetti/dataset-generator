@@ -222,11 +222,7 @@ export function DraftReview({ runId }: { runId: string }) {
   }
   if (run.error) return <p className="hub-error">{run.error.message}</p>
   const data = run.data
-  // Back to where the draft was started: a resume's page, else the drafts list.
-  const back =
-    data.job === 'resume-qa'
-      ? { href: '/resume', label: t('back.resume') }
-      : { href: '/drafts', label: t('back.drafts') }
+  const back = { href: '/drafts', label: t('back.drafts') }
   const recipeName = (data.options?.title as string | undefined) ?? t('fallbackName')
   const target = preview?.repo_id ?? ''
 

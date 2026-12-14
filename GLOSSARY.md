@@ -1,6 +1,6 @@
 # dataset-generator
 
-Builds question/answer datasets from data sources, resumes, files and web pages, and keeps them as private dataset repos on the Hugging Face Hub.
+Builds question/answer datasets from data sources, files and web pages, and keeps them as private dataset repos on the Hugging Face Hub.
 
 ## Language
 
@@ -29,7 +29,7 @@ The making of a dataset's next version from the published one: pairs of unchange
 _Avoid_: pipeline, generation run, sync
 
 **Source**:
-One piece of text a Q&A job generates pairs from and tracks for changes, such as one documentation file, one web page, one resume item or one batch of a data source's rows.
+One piece of text a Q&A job generates pairs from and tracks for changes, such as one documentation file, one web page or one batch of a data source's rows.
 _Avoid_: input, document, chunk
 
 **Fact**:

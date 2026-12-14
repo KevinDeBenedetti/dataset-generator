@@ -216,8 +216,8 @@ def test_a_job_can_be_scheduled_rescheduled_and_unscheduled(client: TestClient):
 
 
 def test_only_the_jobs_of_the_jobs_page_take_this_schedule(client: TestClient):
-    # A recipe and a resume are scheduled from their own pages.
-    for job in ("recipe", "resume-qa", "generation-draft", "nope"):
+    # A recipe is scheduled from its own page.
+    for job in ("recipe", "generation-draft", "nope"):
         assert (
             client.put(f"/jobs/{job}/schedule", json={"every": "day"}).status_code
             == 404

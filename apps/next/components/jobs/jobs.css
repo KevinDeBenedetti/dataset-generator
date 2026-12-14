@@ -1,31 +1,4 @@
-/* A run's progress and errors (the Resume page's dataset card). */
+/* The schedule picker's warning (a schedule that could not run, its cause). */
 .job-config-hint {
   color: var(--destructive);
-}
-.job-error {
-  color: var(--destructive);
-}
-.job-error-list {
-  margin: 6px 0 0;
-  padding-left: 18px;
-  font-size: 12.5px;
-  color: var(--muted-foreground);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.job-progress {
-  height: 6px;
-  border-radius: 99px;
-  background: var(--secondary);
-  overflow: hidden;
-}
-.job-progress > div {
-  height: 100%;
-  background: var(--primary);
-  transition: width 0.4s ease;
-}
-.job-errors summary {
-  cursor: pointer;
-  margin-top: 8px;
 }

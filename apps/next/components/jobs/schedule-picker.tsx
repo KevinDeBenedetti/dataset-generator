@@ -1,5 +1,6 @@
 'use client'
 
+import './jobs.css'
 import type { ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { type Every, type ScheduleForm, type ScheduleSkip, skipNotice } from './schedule-state'

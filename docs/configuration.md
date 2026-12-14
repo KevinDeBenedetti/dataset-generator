@@ -76,10 +76,6 @@ its rows names, once an hour; the first deployment to do so claims the prefix
 (a `<prefix>claim` collection), and another one configured with the same
 prefix then drops nothing and logs an error saying so.
 
-The [Resume](./resume.md) page reads Reactive Resume with two server secrets:
-`REACTIVE_RESUME_URL`, the instance's root (blank: rxresu.me), and
-`REACTIVE_RESUME_API_KEY`, a key of your account there. Admins only.
-
 `make dev-local` runs the API outside Docker (on `127.0.0.1:8020`, the
 `SERVER_PORT` the front-end and the SSO callbacks expect, with a worker
 inside the process — the CPU-heavy steps run on their own threads, so its

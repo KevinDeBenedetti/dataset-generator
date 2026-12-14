@@ -1,9 +1,9 @@
 """The incremental Q&A build (jobs/qa_build.py), through its interface.
 
-A hand-written source stands in for the GitHub and resume ones: a few named
-texts, one model call per changed text. What is checked here is what every
-Q&A job relies on, whatever its pairs are about — what is kept, regenerated,
-dropped and recorded.
+A hand-written source stands in for the real ones: a few named texts, one
+model call per changed text. What is checked here is what every Q&A job relies
+on, whatever its pairs are about — what is kept, regenerated, dropped and
+recorded.
 """
 
 from typing import Dict, Iterable, List, Optional, Sequence
