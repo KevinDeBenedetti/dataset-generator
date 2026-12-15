@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.19.0](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.2...v0.19.0) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* the API and the worker refuse to start when DRAFT_STORE_URL cannot be written: mount a writable volume at /data/drafts (make dev-local: DRAFT_STORE_URL=file://$PWD/data/drafts make dev-local).
+* the /resumes routes and the resume-qa job are removed; REACTIVE_RESUME_URL and REACTIVE_RESUME_API_KEY are no longer read.
+
+### Features
+
+* check the draft store at start-up and document upgrades ([c06ef8b](https://github.com/KevinDeBenedetti/dataset-generator/commit/c06ef8bef8f823782e1356ba2f139d8ed2db25be)), closes [#406](https://github.com/KevinDeBenedetti/dataset-generator/issues/406) [#407](https://github.com/KevinDeBenedetti/dataset-generator/issues/407) [#408](https://github.com/KevinDeBenedetti/dataset-generator/issues/408) [#409](https://github.com/KevinDeBenedetti/dataset-generator/issues/409) [#410](https://github.com/KevinDeBenedetti/dataset-generator/issues/410)
+* remove the Resume page and Reactive Resume ([95ca6fd](https://github.com/KevinDeBenedetti/dataset-generator/commit/95ca6fd89398b8e60826824d333bb4855286c5c7))
+
+
+### Bug Fixes
+
+* **deps:** override semver to 7.8.6 for GHSA-rfgr-cjwv-66j6 ([89004e8](https://github.com/KevinDeBenedetti/dataset-generator/commit/89004e8030a1c177b809bcc580e276837dce2d27))
+
+
+### Chores
+
+* **deps:** keep dev dependency ranges and move the next patch to 16.5.0 ([666a255](https://github.com/KevinDeBenedetti/dataset-generator/commit/666a255c2d79526c1cafcb927ab801e5c8cdd26b)), closes [#403](https://github.com/KevinDeBenedetti/dataset-generator/issues/403)
+* **deps:** update all non-major ([ce81899](https://github.com/KevinDeBenedetti/dataset-generator/commit/ce81899b8dacba5dc7f11098e731ed14370da1c5))
+* **deps:** update ghcr.io/astral-sh/uv docker tag to v0.13.15 ([889bde7](https://github.com/KevinDeBenedetti/dataset-generator/commit/889bde7b86b869714a1efbff6b7a1702270f5ad8))
+* **deps:** update ghcr.io/hadolint/hadolint docker tag to v2.16.1 ([bac5439](https://github.com/KevinDeBenedetti/dataset-generator/commit/bac54395045b9273f078aef807c58528c9f0f36b))
+* **deps:** update kevindebenedetti/github-workflows action to v0.58.1 ([fda9bda](https://github.com/KevinDeBenedetti/dataset-generator/commit/fda9bda39aad651daded25af78c81643236ad117))
+
 ## [0.18.2](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.1...v0.18.2) (2026-12-07)
 
 
