@@ -13,3 +13,7 @@ The five default triage roles, each a GitHub label of the same name (`needs-tria
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created when first needed. See `.agents/domain.md`.
+
+## Deployment contract
+
+A change that adds a key a deployment must set, stops reading one, or changes a volume, a port or a permission adds its line to **Upgrading** in `docs/production.md`, under the next release's entry, in the same change.

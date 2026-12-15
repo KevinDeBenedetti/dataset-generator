@@ -31,6 +31,7 @@ from server.services.auth import ensure_secret_is_safe, get_current_user
 from server.migrations.utils.db_utils import upgrade_db
 from server.core.database import SQLALCHEMY_DATABASE_URL, SessionLocal, database_ready
 from server.core.config import config
+from server.services.draft_store import DraftStore
 from server.core.i18n import bind_locale
 from server.api.errors import translated_http_exception
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -95,6 +96,8 @@ async def lifespan(app: FastAPI):
     # Refuse to boot on a configuration unsafe for real users (plain-http
     # cookies, the dev database, one shared secret…). No-op in development.
     config.ensure_production_config()
+    # A draft store it cannot write fails the boot, not the first save.
+    DraftStore.from_url(config.draft_store_url).ensure_writable()
 
     # Bind the running loop so log records emitted from worker threads can be
     # delivered to live /debug/logs subscribers.

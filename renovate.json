@@ -58,6 +58,12 @@
       "matchPackageNames": ["python", "node"],
       "matchUpdateTypes": ["major", "minor"],
       "enabled": false
+    },
+    {
+      "description": "next carries a bun patch (`patchedDependencies` in apps/next/package.json), applied to that exact version only: apps/next/patches.test.ts fails every release until the patch is moved by hand on the update's branch (`bun patch next`, edit, `bun patch --commit node_modules/next`). In the weekly group that failure would hold every other update, so next gets its own pull request, never automerged. Drop this rule together with the patch, once a Next.js release carries the fix the test checks for.",
+      "matchPackageNames": ["next"],
+      "groupName": null,
+      "automerge": false
     }
   ]
 }

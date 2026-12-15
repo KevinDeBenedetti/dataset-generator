@@ -16,8 +16,10 @@ engine writes).
 """
 
 import logging
+import os
 import re
 import shutil
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -37,6 +39,10 @@ _CHUNK = 1024 * 1024
 
 class DraftStoreError(ValueError):
     """A key that is not acceptable, or a store that is misconfigured."""
+
+
+class DraftStoreUnavailable(RuntimeError):
+    """The store's root cannot be created or written by this process."""
 
 
 class DraftQuotaExceeded(Exception):
@@ -71,6 +77,29 @@ class DraftStore:
                 f"DRAFT_STORE_URL must be a file:/// directory (got '{url}')"
             )
         return cls(Path(unquote(parts.path)))
+
+    def ensure_writable(self) -> None:
+        """Create the root if it is missing and prove this process can write
+        it: a probe file is written, read back and deleted. Raises (and logs)
+        :class:`DraftStoreUnavailable` naming the path, the uid and the OS
+        error, so the API and the worker refuse to start instead of failing on
+        the first save."""
+        probe = self.root / f".probe-{os.getpid()}-{uuid.uuid4().hex}"
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+            probe.write_bytes(b"ok")
+            read_back = probe.read_bytes()
+            probe.unlink()
+            if read_back != b"ok":
+                raise OSError(f"read back other bytes from {probe}")
+        except OSError as exc:
+            message = (
+                f"The draft store {self.root} (DRAFT_STORE_URL) is not writable "
+                f"by uid {os.getuid()}: {exc}. Mount a persistent volume there, "
+                "writable by that uid (docs/production.md, 'Draft store')."
+            )
+            logger.error(message)
+            raise DraftStoreUnavailable(message) from exc
 
     # --- paths -------------------------------------------------------------
 

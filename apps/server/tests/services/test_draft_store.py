@@ -1,6 +1,8 @@
 """The draft store (services/draft_store.py): one folder per owner and run."""
 
 import io
+import os
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -12,6 +14,7 @@ from server.services.draft_store import (
     DraftQuotaExceeded,
     DraftStore,
     DraftStoreError,
+    DraftStoreUnavailable,
     TooLarge,
 )
 
@@ -66,6 +69,33 @@ def test_only_file_urls_are_accepted():
     assert DraftStore.from_url("file:///data/drafts").root.as_posix() == "/data/drafts"
     with pytest.raises(DraftStoreError):
         DraftStore.from_url("s3://bucket/prefix")
+
+
+def test_a_writable_store_is_created_and_left_without_its_probe(tmp_path):
+    root = tmp_path / "missing" / "drafts"
+    DraftStore(root).ensure_writable()
+    assert root.is_dir()
+    assert list(root.iterdir()) == []
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root writes to read-only folders")
+def test_a_read_only_store_is_refused_with_its_path(tmp_path):
+    root = tmp_path / "drafts"
+    root.mkdir()
+    root.chmod(0o555)
+    try:
+        with pytest.raises(DraftStoreUnavailable, match=re.escape(str(root))) as caught:
+            DraftStore(root).ensure_writable()
+        assert f"uid {os.getuid()}" in str(caught.value)
+    finally:
+        root.chmod(0o755)
+
+
+def test_a_store_that_cannot_be_created_is_refused(tmp_path):
+    (tmp_path / "file").write_bytes(b"")
+    root = tmp_path / "file" / "drafts"
+    with pytest.raises(DraftStoreUnavailable, match=re.escape(str(root))):
+        DraftStore(root).ensure_writable()
 
 
 def test_the_sweep_deletes_what_is_done_with(test_db, datasets_db, owner):

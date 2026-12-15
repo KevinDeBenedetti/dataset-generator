@@ -1,6 +1,8 @@
 // bun applies a patch only to the exact version its patchedDependencies key
 // names, and skips it without a word once that version is bumped. This test
 // fails the bump instead, so the patch is checked and moved (or dropped).
+// While next is patched, renovate.json keeps it out of the automerged weekly
+// group: drop that rule together with the patch.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
