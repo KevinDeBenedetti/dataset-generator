@@ -1,5 +1,6 @@
 """The real application factory under production and development settings."""
 
+import re
 from unittest.mock import patch
 
 import pytest
@@ -168,6 +169,18 @@ class TestStartup:
             with TestClient(create_app()):
                 pass
         quiet.assert_not_called()  # it never got as far as the database
+
+    def test_a_draft_store_it_cannot_write_refuses_to_boot(
+        self, quiet, monkeypatch, tmp_path
+    ):
+        monkeypatch.setattr(config, "environment", "development")
+        blocker = tmp_path / "not-a-folder"
+        blocker.write_bytes(b"")
+        monkeypatch.setattr(config, "draft_store_url", f"file://{blocker}/drafts")
+        with pytest.raises(RuntimeError, match=re.escape(f"{blocker}/drafts")):
+            with TestClient(create_app()):
+                pass
+        quiet.assert_not_called()  # refused before touching the database
 
     def test_development_boots_with_permissive_settings(self, quiet, monkeypatch):
         monkeypatch.setattr(config, "environment", "development")

@@ -8,6 +8,8 @@ import asyncio
 import signal
 
 from server.core import logger as logger_module
+from server.core.config import config
+from server.services.draft_store import DraftStore, DraftStoreUnavailable
 from server.services.queue import run_forever
 
 
@@ -21,6 +23,12 @@ async def _main() -> None:
 
 def main() -> None:
     logger_module.setup_logging()
+    # A draft store it cannot write stops the pod at start (the error is
+    # logged), not at the first run that saves a draft.
+    try:
+        DraftStore.from_url(config.draft_store_url).ensure_writable()
+    except DraftStoreUnavailable:
+        raise SystemExit(1) from None
     asyncio.run(_main())
 
 

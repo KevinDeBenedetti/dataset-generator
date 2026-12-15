@@ -80,7 +80,11 @@ prefix then drops nothing and logs an error saying so.
 `SERVER_PORT` the front-end and the SSO callbacks expect, with a worker
 inside the process — the CPU-heavy steps run on their own threads, so its
 heartbeats never wait behind them) against the compose Postgres through its
-host port.
+host port. Give it a draft store you can write on the command line,
+`DRAFT_STORE_URL=file://$PWD/data/drafts make dev-local` (`data/` is
+gitignored): the default `/data/drafts` exists in the containers only, and the
+API refuses to start on a draft store it cannot write. Not in `.env`: compose
+passes `.env` to the containers, where that host path does not exist.
 
 Dev accounts, seeded at startup by the local stack (`docker-compose.yml` sets
 `SEED_DEV_USERS=true`; development only): `admin@example.com` /

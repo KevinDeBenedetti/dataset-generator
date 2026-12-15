@@ -81,7 +81,10 @@ CMD ["sh", "-c", "uv sync --frozen --no-dev && exec uv run --no-sync uvicorn ser
 # What Kubernetes runs — the API (default command) and the job worker
 # (`python -m server.worker`), from one image. Non-root, no reload, tini as
 # PID 1 so SIGTERM reaches uvicorn / the worker (which drains its runs).
-# The root filesystem can be read-only: nothing writes outside /tmp and $HOME.
+# The root filesystem can be read-only as long as /tmp, $HOME and the draft
+# store root (DRAFT_STORE_URL, /data/drafts by default, created below) are
+# writable mounts; the draft store one persistent and shared by the API and the
+# worker (docs/production.md, "Draft store").
 # =============================================================================
 FROM base AS prod
 

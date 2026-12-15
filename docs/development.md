@@ -140,6 +140,11 @@ its French under `messages`: a test checks the placeholders match.
 
 ## Pull requests
 
+A change that adds a key a deployment must set, stops reading one, or changes
+a volume, a port or a permission adds its line to
+[Upgrading](./production.md#upgrading) in the same pull request, under the
+next release's entry.
+
 `.github/workflows/pr-description.yml` keeps the description of every pull
 request opened from a branch of this repository up to date: on each push,
 Claude Code reads the commits and the diff and rewrites a managed block at the

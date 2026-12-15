@@ -99,3 +99,68 @@ Without it, drafts are lost on restart, or one pod never sees the other's.
 Size it from `QUOTA_DRAFT_BYTES_PER_USER` (2 GB a user by default) times the
 active users; the worker deletes finished runs' folders every hour and any
 older than `DRAFT_RETENTION_DAYS` (14 by default).
+
+The API and the worker check the store when they start: they create the
+directory if it is missing, then write, read back and delete a probe file.
+When that fails, the process logs one error and exits non-zero (the API
+before it serves, so the pod never turns ready):
+
+```text
+ERROR - The draft store /data/drafts (DRAFT_STORE_URL) is not writable by uid 10001: [Errno 13] Permission denied: '/data/drafts/.probe-…'. Mount a persistent volume there, writable by that uid (docs/production.md, 'Draft store').
+```
+
+## Upgrading
+
+What a release changes in what a deployment must provide, newest first. A
+release that is not listed changed nothing here: pull its images and roll.
+Read every entry between the version you run and the one you deploy.
+
+Under 0.x, **a minor bump means a breaking change for deployments**; patches
+are safe to apply automatically. A breaking commit (`feat!:`, `fix!:` or a
+`BREAKING CHANGE:` footer) bumps the minor, and a `feat` or a `fix` only the
+patch (release-please's `bump-minor-pre-major` and
+`bump-patch-for-minor-pre-major`, in
+`.github/release/release-please-config-release.json`). A change that adds a
+line below is marked breaking, so its release is a minor.
+
+### Next release (unreleased, after v0.18.2)
+
+- **Keys no longer read**: `REACTIVE_RESUME_URL`, `REACTIVE_RESUME_API_KEY`
+  (the Resume page is removed). Delete them from the deployment.
+- **Start-up check**: the API and the worker now refuse to start when the
+  [draft store](#draft-store) cannot be written (one `ERROR` line naming the
+  path and the uid, non-zero exit). A deployment without a writable volume at
+  `/data/drafts` was already losing drafts; it now fails its rollout instead.
+
+### v0.18.0
+
+- **Required keys added** (outside development the server refuses to start
+  without them, listing what is missing):
+  - `ADMIN_USERNAME` and `ADMIN_PASSWORD_HASH` (argon2id, from
+    `python -m server.cli hash-password`). Optional: `ADMIN_TOTP_SECRET`
+    (base32), `ADMIN_HF_TOKEN`.
+  - A sign-in method: `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` or
+    `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET` (or `ENABLE_LOCAL_LOGIN=true`).
+    Infomaniak no longer counts.
+  - `DRAFT_STORE_URL` must be a `file:///` directory (default
+    `file:///data/drafts`).
+- **Volume added**: a persistent volume at `/data/drafts` on the API **and**
+  the worker, writable by uid 10001 ([Draft store](#draft-store)). The image
+  creates the directory; without a mount, drafts are lost on restart and a
+  read-only root filesystem fails the first save.
+- **Optional keys added**: `DRAFT_RETENTION_DAYS`, `QUOTA_DRAFT_BYTES_PER_USER`,
+  `QUOTA_TOKENS_PER_RUN`, `UPLOAD_MAX_BYTES`, `ENGINE_MEMORY_LIMIT`,
+  `ENGINE_THREADS`, `ENGINE_TIMEOUT_S` (each one's default is in
+  `.env.example`).
+- **Keys no longer read**: `INFOMANIAK_CLIENT_ID`, `INFOMANIAK_CLIENT_SECRET`,
+  `CORPUS_REINDEX_URL`, `CORPUS_REINDEX_SECRET`, `HF_QA_DATASET_LICENSE`,
+  `HF_QA_DATASET_LICENSE_LINK`, `HF_QA_DATASET_REPO`, `HF_DATASET_REPO`,
+  `GITHUB_USERNAME`, `GITHUB_TOKEN`.
+- **One-off steps**:
+  - Users who signed in with Infomaniak or a Hugging Face token (`POST /auth/hf`
+    is removed) sign in with Google or GitHub instead: an identity whose email
+    the provider has verified lands on the existing account with that email,
+    so their data stays theirs.
+  - The `promote-admin` command is removed: the admin is the account made from
+    `ADMIN_USERNAME` at each start; `ADMIN_EMAILS` still makes SSO accounts
+    admins.
