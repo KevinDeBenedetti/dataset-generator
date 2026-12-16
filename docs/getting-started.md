@@ -136,7 +136,8 @@ make dev        # start the stack (foreground, live logs)
 make down       # stop and remove the containers
 make reset      # delete every volume (the database included) and rebuild
 make logs       # stream logs from all containers
-make clean      # stop containers (volumes kept), delete node_modules, .venv, __pycache__, .pytest_cache and .ruff_cache (lockfiles kept)
+make clean      # remove containers, built images, dependency volumes and local deps/caches; keep the data volumes and .env
+make nuke       # remove everything clean does, plus every volume (data too) and image; asks to type "nuke" (FORCE=1 skips)
 make dev-local  # run the API alone with uvicorn --reload, no Docker
 make test       # run the test suite with an HTML coverage report
 ```
