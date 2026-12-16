@@ -4,6 +4,10 @@ title: "1. The app is an open-data workshop for the Hub"
 
 # 1. The app is an open-data workshop for the Hub
 
+::: info Amended
+The data source and the recipe become a **collection** and a **dataset**, vector collections become **knowledges**, and the journey runs from one chat: see [ADR 0008](./0008-chat-first-workshop.md).
+:::
+
 ## Context
 
 The app turned the owner's own GitHub account, resume, PDFs and web pages into
