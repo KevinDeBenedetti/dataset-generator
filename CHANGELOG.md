@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.19.1](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.19.0...v0.19.1) (2026-12-16)
+
+
+### Chores
+
+* **make:** add make nuke and keep the data in make clean ([a3a4cb1](https://github.com/KevinDeBenedetti/dataset-generator/commit/a3a4cb1572d34ad2b9288be1ebdf52725efaba51))
+
 ## [0.19.0](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.2...v0.19.0) (2026-12-15)
 
 
