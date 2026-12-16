@@ -1,10 +1,29 @@
 PYTHONPATH := $(PWD)
 
-.PHONY: help env setup dev dev-local check-docker check-ports down reset logs clean lint lint-server lint-client lock lock-check outdated upgrade precommit test test-ci models api-schema api-client api-check
+.PHONY: help env setup dev dev-local check-docker check-ports down reset logs clean nuke lint lint-server lint-client lock lock-check outdated upgrade precommit test test-ci models api-schema api-client api-check
 .DEFAULT_GOAL := help
 
 SERVER_DIR := apps/server
 NEXT_DIR   := apps/next
+
+# Compose volumes that hold only installed dependencies (rebuilt by `make dev`),
+# as opposed to the data volumes: postgres18_data, qdrant_storage, redis_data
+# and drafts.
+DEP_VOLUMES := server_venv next_node_modules
+
+# Local build output and caches that `clean` and `nuke` delete. `find` skips
+# .git and .claude: .claude/worktrees/ holds other checkouts of this repository,
+# whose dependencies are not this one's to delete.
+CLEAN_DIRS  := node_modules .venv __pycache__ .pytest_cache .ruff_cache .next htmlcov
+define clean_files
+	@find . \( -path ./.git -o -path ./.claude \) -prune -o -type d \
+		\( -false $(foreach d,$(CLEAN_DIRS),-o -name $(d)) \) -prune -print -exec rm -rf {} +
+	@rm -fv .coverage coverage.xml
+endef
+
+# The stack's Compose project name, read from Compose itself (the directory name
+# unless COMPOSE_PROJECT_NAME is set): its volumes carry it as a label.
+compose_project = docker compose config 2>/dev/null | sed -n 's/^name: //p' | head -n1
 
 ## Show this help message.
 help:
@@ -63,13 +82,14 @@ check-docker:
 		exit 1; \
 	fi
 
-## Free dev ports (NEXT_PORT, SERVER_PORT, POSTGRES_HOST_PORT) if a crashed run left them bound.
+## Free the stack's host ports (Next, API, Postgres, Qdrant, Redis) if a crashed run left them bound.
 ## Releases this project's own containers via `compose down`; for anything else it
 ## diagnoses and aborts (it never kills the Docker daemon to "free" a port).
 check-ports:
 	@set -a; [ -f .env ] && . ./.env 2>/dev/null; set +a; \
 	docker compose down --remove-orphans >/dev/null 2>&1 || true; \
-	for p in "$${NEXT_PORT:-3020}" "$${SERVER_PORT:-8020}" "$${POSTGRES_HOST_PORT:-5452}"; do \
+	for p in "$${NEXT_PORT:-3020}" "$${SERVER_PORT:-8020}" "$${POSTGRES_HOST_PORT:-5452}" \
+		"$${QDRANT_HOST_PORT:-6353}" "$${REDIS_HOST_PORT:-6399}"; do \
 		holder="$$(lsof -nP -iTCP:$$p -sTCP:LISTEN +c0 -F c 2>/dev/null | sed -n 's/^c//p' | head -n1)"; \
 		[ -z "$$holder" ] && continue; \
 		cname="$$(docker ps --filter "publish=$$p" --format '{{.Names}}' 2>/dev/null | head -n1)"; \
@@ -94,13 +114,14 @@ dev-local: env
 down:
 	@docker info >/dev/null 2>&1 && docker compose down || true
 
-## Purge persistent volumes (server venv + node_modules) and rebuild.
+## Purge every volume (server venv, node_modules and the data) and rebuild.
 ## Use after a dependency change: `make dev` keeps the volumes, so a stale
 ## venv would otherwise mask the new lockfile (e.g. an old litellm lingering).
-## WARNING: -v also drops postgres18_data, qdrant_storage and redis_data — the
-## application database (users, refresh tokens, quality rules) is destroyed and
-## rebuilt from migrations on the next `make dev`.
-reset: check-docker
+## `make clean` is the gentler fix: it drops the dependency volumes only.
+## WARNING: -v also drops postgres18_data, qdrant_storage, redis_data and
+## drafts — the application database (users, refresh tokens, quality rules) is
+## destroyed and rebuilt from migrations on the next `make dev`.
+reset: env check-docker
 	docker compose down -v --remove-orphans
 	docker compose build
 	@printf '  \033[1;32m✓ Volumes purged and images rebuilt — run `make dev`.\033[0m\n'
@@ -109,14 +130,53 @@ reset: check-docker
 logs:
 	docker compose logs -f
 
-## Stop containers, delete node_modules, .venv and caches (lockfiles kept).
-## The caches: __pycache__, .pytest_cache, .ruff_cache; volumes stay too.
-clean: down
-	@find . -type d -name "node_modules" -prune -print -exec rm -rf {} +
-	@find . -type d -name "__pycache__" -prune -print -exec rm -rf {} +
-	@find . -type d -name ".pytest_cache" -prune -print -exec rm -rf {} +
-	@find . -type d -name ".ruff_cache" -prune -print -exec rm -rf {} +
-	@find . -type d -name ".venv" -prune -print -exec rm -rf {} +
+## Remove containers, built images and installed dependencies; keep the data.
+## Docker: the containers, network, the images built here and the dependency
+## volumes (server venv, node_modules). Host: node_modules, .venv, .next,
+## htmlcov, coverage files and the Python caches (lockfiles kept).
+## Kept: the postgres18_data, qdrant_storage, redis_data and drafts volumes,
+## and .env. Next: `make setup` for the host tools, `make dev` for the stack.
+clean: env
+	@if docker info >/dev/null 2>&1; then \
+		docker compose down --remove-orphans --rmi local; \
+		project="$$($(compose_project))"; \
+		if [ -z "$$project" ]; then \
+			printf '  \033[1;31m✗ docker compose config failed: dependency volumes left in place.\033[0m\n'; \
+			exit 1; \
+		fi; \
+		for v in $(DEP_VOLUMES); do \
+			ids="$$(docker volume ls -q --filter "label=com.docker.compose.project=$$project" --filter "label=com.docker.compose.volume=$$v")"; \
+			[ -z "$$ids" ] || docker volume rm $$ids; \
+		done; \
+	else \
+		printf '  \033[1;33m⚠ Docker daemon not running — containers, images and volumes left as they are.\033[0m\n'; \
+	fi
+	$(clean_files)
+	@printf '  \033[1;32m✓ Cleaned, data volumes kept — run `make setup`, then `make dev`.\033[0m\n'
+
+## Delete everything: `clean`, plus every volume (the data too) and image.
+## On top of what `clean` removes: the database, Qdrant, Redis and drafts
+## volumes, the pulled Postgres, Qdrant and Redis images, and the generated
+## API client and *.tsbuildinfo (`make setup` regenerates them).
+## Kept: the source, the lockfiles, .env, data/ and urls/.
+## Asks to type "nuke" first; `make nuke FORCE=1` skips the question.
+nuke: env
+	@if [ "$(FORCE)" != 1 ]; then \
+		printf '\n  \033[1;31m☢ This deletes every container, image and volume of this stack —\033[0m\n'; \
+		printf '  \033[1;31m  the application database, the Qdrant collections and the drafts included —\033[0m\n'; \
+		printf '  \033[1;31m  and node_modules, .venv, .next and the caches on the host.\033[0m\n'; \
+		printf '  Type "nuke" to confirm: '; \
+		read answer; \
+		[ "$$answer" = nuke ] || { printf '  Aborted, nothing deleted.\n'; exit 1; }; \
+	fi
+	@if docker info >/dev/null 2>&1; then \
+		docker compose down --volumes --remove-orphans --rmi all; \
+	else \
+		printf '  \033[1;33m⚠ Docker daemon not running — containers, images and volumes left as they are.\033[0m\n'; \
+	fi
+	$(clean_files)
+	@rm -rfv $(NEXT_DIR)/api/gen $(NEXT_DIR)/*.tsbuildinfo
+	@printf '  \033[1;32m✓ Nuked — run `make setup`, then `make dev` to start from scratch.\033[0m\n'
 
 ## Lint and format the Python server (ruff + ty).
 lint-server:
