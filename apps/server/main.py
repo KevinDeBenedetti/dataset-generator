@@ -21,6 +21,7 @@ from server.api import (
     hub,
     jobs,
     models,
+    openui_spike,
     q_a,
     prompts,
     me,
@@ -297,6 +298,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
     app.include_router(admin.router, dependencies=auth_required)
     app.include_router(prompts.router, dependencies=auth_required)
     app.include_router(jobs.router, dependencies=auth_required)
+    app.include_router(openui_spike.router, dependencies=auth_required)
 
     # The stream is unauthenticated and carries raw log lines, so it only ever
     # exists in an explicitly-declared development environment.

@@ -1,0 +1,74 @@
+[
+  {
+    "name": "list_my_hub_datasets",
+    "description": "List the signed-in user's Hugging Face Hub datasets (private ones included), most recently updated first.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "author": {
+          "type": "string",
+          "description": "One of the user's namespaces; default: their own"
+        }
+      },
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "datasets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "author": {
+                "type": ["string", "null"]
+              },
+              "private": {
+                "type": "boolean"
+              },
+              "gated": {
+                "type": ["string", "boolean"]
+              },
+              "downloads": {
+                "type": ["integer", "null"]
+              },
+              "likes": {
+                "type": ["integer", "null"]
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "description": {
+                "type": ["string", "null"]
+              },
+              "created_at": {
+                "type": ["string", "null"]
+              },
+              "last_modified": {
+                "type": ["string", "null"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "annotations": {
+      "readOnlyHint": true
+    }
+  }
+]

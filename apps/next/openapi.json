@@ -4919,6 +4919,45 @@
         }
       }
     },
+    "/openui-spike/stream": {
+      "post": {
+        "tags": [
+          "openui-spike"
+        ],
+        "summary": "Stream one OpenUI answer (prototype)",
+        "operationId": "stream_openui_spike_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenUISpikeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "summary": "Root",
@@ -9681,6 +9720,43 @@
           "embedding_thresholds"
         ],
         "title": "ModelsResponse"
+      },
+      "OpenUISpikeRequest": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Prompt"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model",
+            "description": "Model reference (default: your LLM)"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "query",
+              "server"
+            ],
+            "title": "Variant",
+            "description": "query: tool as a ToolSpec in the prompt; server: function calling only",
+            "default": "query"
+          }
+        },
+        "type": "object",
+        "required": [
+          "prompt"
+        ],
+        "title": "OpenUISpikeRequest"
       },
       "PairEdit": {
         "properties": {

@@ -1,0 +1,22 @@
+[
+  "List my Hugging Face datasets.",
+  "Show my datasets as a table with their downloads and likes.",
+  "Which of my datasets is the most downloaded? Show it as a card.",
+  "How many of my datasets are private?",
+  "Show a card for my most recently updated dataset.",
+  "Do I have any dataset tagged with a language? List them.",
+  "Give me a short summary of my datasets: how many, how many public, total downloads.",
+  "Show my three most liked datasets as cards.",
+  "Table of my datasets with their id, last update and visibility, newest first.",
+  "Is any of my datasets gated or private? Tell me which.",
+  "Which of my datasets have no description?",
+  "Show my public datasets only, one card each.",
+  "Compare my two most recent datasets in a table.",
+  "What is a dataset card on the Hugging Face Hub? Two sentences.",
+  "Explain the difference between a private and a gated dataset.",
+  "Write a short checklist for publishing a dataset, as a table with a step and why.",
+  "What's the weather in Paris today?",
+  "How many rows does my largest dataset have?",
+  "Show the datasets of the namespace huggingface.",
+  "Hello! What can you do for me?"
+]

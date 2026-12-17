@@ -17,9 +17,12 @@
     "pretypecheck": "bun run api:generate",
     "pretest": "bun run api:generate",
     "api:generate": "bun install --cwd openapi-codegen --frozen-lockfile && openapi-codegen/node_modules/.bin/openapi-ts",
-    "api:watch": "bun install --cwd openapi-codegen --frozen-lockfile && OPENAPI_WATCH=1 OPENAPI_INPUT=\"${OPENAPI_INPUT:-${API_INTERNAL_URL:-${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}}/openapi.json}\" openapi-codegen/node_modules/.bin/openapi-ts"
+    "api:watch": "bun install --cwd openapi-codegen --frozen-lockfile && OPENAPI_WATCH=1 OPENAPI_INPUT=\"${OPENAPI_INPUT:-${API_INTERNAL_URL:-${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}}/openapi.json}\" openapi-codegen/node_modules/.bin/openapi-ts",
+    "openui-spike:prompt": "OPENUI_TELEMETRY_DISABLED=1 bun openui-spike/generate-prompt.ts"
   },
   "dependencies": {
+    "@openuidev/lang-core": "1.3.0",
+    "@openuidev/react-lang": "1.3.0",
     "@radix-ui/react-accordion": "^1.3.1",
     "@radix-ui/react-dropdown-menu": "^2.2.1",
     "@radix-ui/react-scroll-area": "^1.4.0",
@@ -40,6 +43,7 @@
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.0",
+    "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
   "devDependencies": {

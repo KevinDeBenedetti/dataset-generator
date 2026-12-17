@@ -9,6 +9,10 @@ FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47
 
 WORKDIR /app
 
+# @openuidev/lang-core's postinstall sends install telemetry unless this is set
+# (bun blocks untrusted postinstalls anyway; this covers a trust change).
+ENV OPENUI_TELEMETRY_DISABLED=1
+
 # =============================================================================
 # Stage: dependencies
 # Install dependencies with cache
