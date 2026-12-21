@@ -20,13 +20,22 @@ interface ToolEvent {
   arguments: string
   result_chars: number
   error: boolean
+  // The server's guard answered it from the conversation: a repeated call.
+  repeat?: boolean
+  // A call to a tool that does not exist, such as a component's name.
+  unknown?: boolean
 }
 
 interface Run {
   prompt: string
-  variant: Variant
+  // As the server reported it (done, or the cap's error), else as sent: a
+  // reload can leave the select showing another variant than the state.
+  variant: string
   text: string
   tools: ToolEvent[]
+  // The server asked for the answer in a request without tools: after a
+  // repeated or unknown call, or at the last round.
+  forced?: boolean
   usage: Record<string, number>
   model: string
   promptChars: number | null
@@ -136,13 +145,22 @@ async function streamOne(
           onText(run.text)
         } else if (event.type === 'tool') {
           run.tools.push(event)
-        } else if (event.type === 'done') {
-          run.model = event.model
-          run.promptChars = event.system_prompt_chars
-          run.usage = event.totals ?? {}
-          run.firstPromptTokens = event.first_prompt_tokens ?? null
-        } else if (event.type === 'error') {
-          run.error = event.message
+        } else if (event.type === 'done' || event.type === 'error') {
+          if (event.type === 'error') run.error = event.message
+          // A last round that wrote nothing has no program: an earlier
+          // round's text is not one.
+          if (event.type === 'done' && event.rounds !== run.round) {
+            run.text = ''
+            onText('')
+          }
+          // The answer's summary, on done and on an error raised once the
+          // model was called.
+          if (event.variant) run.variant = event.variant
+          if (event.model) run.model = event.model
+          if (event.system_prompt_chars) run.promptChars = event.system_prompt_chars
+          if (event.totals) run.usage = event.totals
+          if (event.first_prompt_tokens) run.firstPromptTokens = event.first_prompt_tokens
+          if (event.answer_forced) run.forced = true
         }
       }
     }
@@ -157,7 +175,7 @@ async function streamOne(
 const cell = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ')
 
 function path(run: Run): string {
-  const server = run.tools.length > 0
+  const server = run.tools.some((t) => !t.unknown)
   const query = (run.assessment?.queries.length ?? 0) > 0
   const p = server && query ? 'both' : server ? 'server tool' : query ? 'Query()' : 'none'
   return query ? `${p} (browser calls ${run.browserCalls}, rows ${run.browserRows ?? '?'})` : p
@@ -178,18 +196,42 @@ function verdict(run: Run): string {
   ].join('; ')
 }
 
+// Server tool calls, the repeated ones (answered by the guard) counted apart.
+function calls(run: Run): string {
+  const repeats = run.tools.filter((t) => t.repeat).length
+  const unknown = run.tools.filter((t) => t.unknown).length
+  const notes = [
+    repeats ? `${repeats} repeated` : '',
+    unknown ? `${unknown} to an unknown tool` : '',
+    run.forced ? 'answered without tools' : '',
+  ].filter(Boolean)
+  return notes.length ? `${run.tools.length} (${notes.join(', ')})` : `${run.tools.length}`
+}
+
+// The results tables outlive a reload: kept in localStorage as they grow, one
+// per variant.
+const runsKey = (variant: string) => `openui-spike:runs:${variant}`
+
+function savedRuns(key: string): Run[] {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? '[]') as Run[]
+  } catch {
+    return []
+  }
+}
+
 function markdown(runs: Run[]): string {
   const valid = runs.filter((r) => r.valid).length
   const head = [
-    `Variant \`${runs[0]?.variant}\`, model \`${runs.find((r) => r.model)?.model ?? '?'}\`, system prompt ${runs.find((r) => r.promptChars)?.promptChars ?? '?'} characters.`,
-    `**Valid: ${valid}/${runs.length}** · server tool called: ${runs.filter((r) => r.tools.length).length} · Query() in program: ${runs.filter((r) => r.assessment?.queries.length).length}`,
+    `Variant ${[...new Set(runs.map((r) => `\`${r.variant}\``))].join(', ')}, model \`${runs.find((r) => r.model)?.model ?? '?'}\`, system prompt ${runs.find((r) => r.promptChars)?.promptChars ?? '?'} characters.`,
+    `**Valid: ${valid}/${runs.length}** · ended with an error: ${runs.filter((r) => r.error).length} · server tool called: ${runs.filter((r) => r.tools.some((t) => !t.unknown)).length} · more than one call: ${runs.filter((r) => r.tools.length > 1).length} · answered without tools: ${runs.filter((r) => r.forced).length} · Query() in program: ${runs.filter((r) => r.assessment?.queries.length).length}`,
     '',
-    '| # | Prompt | Verdict | Data path | Round-1 prompt tokens | Completion tokens (all rounds) | ms |',
-    '|---|---|---|---|---|---|---|',
+    '| # | Prompt | Verdict | Data path | Tool calls | Round-1 prompt tokens | Completion tokens (all rounds) | ms |',
+    '|---|---|---|---|---|---|---|---|',
   ]
   const rows = runs.map(
     (r, i) =>
-      `| ${i + 1} | ${cell(r.prompt)} | ${cell(verdict(r))} | ${path(r)} | ${r.firstPromptTokens ?? '?'} | ${r.usage.completion_tokens ?? '?'} | ${r.ms} |`,
+      `| ${i + 1} | ${cell(r.prompt)} | ${cell(verdict(r))} | ${path(r)} | ${calls(r)} | ${r.firstPromptTokens ?? '?'} | ${r.usage.completion_tokens ?? '?'} | ${r.ms} |`,
   )
   return [...head, ...rows].join('\n')
 }
@@ -203,7 +245,14 @@ export default function OpenUISpikePage() {
   const [renderErrors, setRenderErrors] = useState<OpenUIError[]>([])
   const [runs, setRuns] = useState<Run[]>([])
   const [progress, setProgress] = useState('')
+  // The whole send, settling included: the buttons stay disabled throughout.
+  const [running, setRunning] = useState(false)
   const busy = useRef(false)
+
+  const saveRuns = (r: Run[]) => {
+    setRuns(r)
+    localStorage.setItem(runsKey(variant), JSON.stringify(r))
+  }
   const latestErrors = useRef<OpenUIError[]>([])
 
   const one = async (p: string) => {
@@ -231,28 +280,32 @@ export default function OpenUISpikePage() {
   const send = async () => {
     if (busy.current) return
     busy.current = true
+    setRunning(true)
     try {
       await one(prompt)
     } finally {
       busy.current = false
+      setRunning(false)
     }
   }
 
   const runAll = async () => {
     if (busy.current) return
     busy.current = true
+    setRunning(true)
     const done: Run[] = []
-    setRuns([])
     try {
+      saveRuns([])
       for (const [i, p] of PROMPTS.entries()) {
         setProgress(`${i + 1}/${PROMPTS.length}`)
         setPrompt(p)
         done.push(await one(p))
-        setRuns([...done])
+        saveRuns([...done])
       }
     } finally {
       setProgress('')
       busy.current = false
+      setRunning(false)
     }
   }
 
@@ -271,6 +324,7 @@ export default function OpenUISpikePage() {
           Prompt variant
           <select
             className="rounded border px-2 py-1"
+            autoComplete="off"
             value={variant}
             onChange={(e) => setVariant(e.target.value as Variant)}
           >
@@ -278,17 +332,33 @@ export default function OpenUISpikePage() {
             <option value="server">server — function calling only</option>
           </select>
         </label>
-        <button className="rounded border px-3 py-1" onClick={send} disabled={streaming}>
+        <button
+          className="rounded border px-3 py-1 disabled:opacity-40"
+          onClick={send}
+          disabled={running}
+        >
           Send
         </button>
-        <button className="rounded border px-3 py-1" onClick={runAll} disabled={streaming}>
+        <button
+          className="rounded border px-3 py-1 disabled:opacity-40"
+          onClick={runAll}
+          disabled={running}
+        >
           Run all {PROMPTS.length}
+        </button>
+        <button
+          className="rounded border px-3 py-1 disabled:opacity-40"
+          onClick={() => setRuns(savedRuns(runsKey(variant)))}
+          disabled={running}
+        >
+          Load saved results
         </button>
         {progress ? <span>{progress}</span> : null}
       </div>
 
       <textarea
         className="min-h-20 rounded border p-2 text-sm"
+        autoComplete="off"
         value={prompt}
         onChange={(e) => setPrompt(e.target.value)}
       />
@@ -311,9 +381,11 @@ export default function OpenUISpikePage() {
         <pre className="overflow-x-auto rounded bg-muted p-3 text-xs">
           {JSON.stringify(
             {
+              variant: last.variant,
               verdict: verdict(last),
               path: path(last),
               tools: last.tools,
+              forced: last.forced ?? false,
               usage: last.usage,
               model: last.model,
               promptChars: last.promptChars,
