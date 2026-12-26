@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.19.1](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.19.0...v0.19.1) (2026-12-26)
+
+
+### Chores
+
+* **deps:** update all non-major ([b8e6937](https://github.com/KevinDeBenedetti/dataset-generator/commit/b8e6937067dfdd7b4cc2e5f2d37ee87c03ee86fe))
+* **deps:** update hadolint ([c2dc52b](https://github.com/KevinDeBenedetti/dataset-generator/commit/c2dc52b2ed200bec459f2651cd41a3c96da69f58))
+* **deps:** update kevindebenedetti/github-workflows action to v0.61.1 ([90b3e07](https://github.com/KevinDeBenedetti/dataset-generator/commit/90b3e078520db962e9633030f45ef1e97b633182))
+* **make:** add make nuke and keep the data in make clean ([a3a4cb1](https://github.com/KevinDeBenedetti/dataset-generator/commit/a3a4cb1572d34ad2b9288be1ebdf52725efaba51))
+* use AGENTS.md as the only project instruction file ([0ab87e4](https://github.com/KevinDeBenedetti/dataset-generator/commit/0ab87e4d1859022a48c7591da40199ead559bc2e))
+
 ## [0.19.0](https://github.com/KevinDeBenedetti/dataset-generator/compare/v0.18.2...v0.19.0) (2026-12-15)
 
 
