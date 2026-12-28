@@ -23,7 +23,7 @@ jobs:
       contents: read
       pull-requests: read
       security-events: write
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@82f3cdfdb89a276f2a9ccbf446cf1e8fdd13da25 # v0.61.1
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/security.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0
     with:
       # OSV-Scanner reads every lockfile of the checkout (apps/next/bun.lock,
       # uv.lock) as it is: a known vulnerability fails the pipeline before the
@@ -39,7 +39,7 @@ jobs:
   ci-python:
     name: CI Python (server)
     needs: security
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-python.yml@82f3cdfdb89a276f2a9ccbf446cf1e8fdd13da25 # v0.61.1
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-python.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0
     with:
       python-version: "3.14"
       working-directory: "."
@@ -53,7 +53,7 @@ jobs:
   ci-node:
     name: CI Node (next)
     needs: security
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@82f3cdfdb89a276f2a9ccbf446cf1e8fdd13da25 # v0.61.1
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-node.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0
     with:
       node-version: "24.22.2"
       working-directory: apps/next
@@ -76,7 +76,7 @@ jobs:
     name: Workflow and Dockerfile linters
     permissions:
       contents: read
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prek.yml@82f3cdfdb89a276f2a9ccbf446cf1e8fdd13da25 # v0.61.1
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/ci-prek.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0
     with:
       extra-args: --all-files hadolint-docker zizmor actionlint renovate-config-validator
       # The release the repo's own hooks run (pyproject.toml, dev group).
@@ -117,7 +117,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-    uses: KevinDeBenedetti/github-workflows/.github/workflows/release.yml@82f3cdfdb89a276f2a9ccbf446cf1e8fdd13da25 # v0.61.1
+    uses: KevinDeBenedetti/github-workflows/.github/workflows/release.yml@16a5d2d6a6677645db358ee81b5507e7e3027435 # v0.63.0
     with:
       # The config's extra-files keep pyproject.toml, apps/next/package.json,
       # apps/server/main.py and the committed OpenAPI schema (its info.version) on
