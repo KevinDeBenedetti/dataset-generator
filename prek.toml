@@ -111,14 +111,14 @@ hooks = [
 [[repos]]
 repo = "https://github.com/hadolint/hadolint"
 # renovate: datasource=github-tags depName=hadolint/hadolint
-rev = "362774a60f0f9bec4aabb7c6c367a7c40630ee00"  # frozen: v2.16.1
+rev = "705243a7125060530cad1a88f8b04c39934a8345"  # frozen: v2.17.0
 hooks = [
   # DL3008: pinning apt versions in a dev image buys little and rots fast.
   # `entry` names the image by digest: the hook's own entry runs whatever
   # `ghcr.io/hadolint/hadolint` (latest) is that day, whatever `rev` says.
   # Renovate moves the image with `rev` (one hadolint PR, renovate.json);
   # `prek update` moves `rev` only: bump the image with it.
-  { id = "hadolint-docker", name = "🐳 Lint Dockerfiles", entry = "ghcr.io/hadolint/hadolint:v2.17.0@sha256:fcfb13bca1f605f3eb57d6afe57feb3451d1d4cbdfee1d3bdeeb3e7275b0f569 hadolint", files = '''^apps/.*/Dockerfile.*''', args = [
+  { id = "hadolint-docker", name = "🐳 Lint Dockerfiles", entry = "ghcr.io/hadolint/hadolint:v2.18.0@sha256:e4093683fae651e75680fc691340cc9c1b800f207c9f7a87e60d25658bd8ae57 hadolint", files = '''^apps/.*/Dockerfile.*''', args = [
     "--ignore",
     "DL3008",
   ] },
