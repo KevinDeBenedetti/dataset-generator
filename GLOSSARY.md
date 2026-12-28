@@ -4,10 +4,38 @@ Builds question/answer datasets from data sources, files and web pages, and keep
 
 ## Language
 
+### The chat's three things
+
+The chat-first redesign ([ADR 0008](docs/adr/0008-chat-first-workshop.md)) names what a user works with. Until [#434](https://github.com/KevinDeBenedetti/dataset-generator/issues/434) and [#467](https://github.com/KevinDeBenedetti/dataset-generator/issues/467) land, the code still says `data_sources`, `recipes` and `vector_collections`.
+
+**Collection**:
+A data source and its stored, typed rows: where the rows come from (connector, settings, secret reference), their schema, the rows themselves as Parquet, their provenance and fingerprint.
+_Avoid_: data source (retired, now a collection's origin), table, vector collection (now a knowledge)
+
+**Dataset**:
+What is built from one or more collections, reviewed and published to a Hub dataset repo. Its definition holds what a recipe held: steps, output kind (table, Q&A or corpus), target, visibility and schedule.
+_Avoid_: recipe (retired), Hub dataset (alone), export
+
+**Knowledge**:
+A split of a Hub dataset embedded into Qdrant, which a chat can be grounded on and which answers with the rows it cites. Formerly a vector collection.
+_Avoid_: collection, vector collection, index, vector store
+
+**Confirmation card**:
+What the chat shows for a write instead of running it: what will change, and a button the user clicks to run it. Every write goes through one; a publication to the Hub always does.
+_Avoid_: dialog, prompt, approval (a review's decision on a draft)
+
+### Retired terms
+
+| Term | Replaced by | Since |
+| --- | --- | --- |
+| Data source (as a thing of its own) | **Collection**; the word survives only as a collection's origin | ADR 0008 |
+| Recipe | The **dataset**'s definition | ADR 0008 |
+| Vector collection | **Knowledge** | ADR 0008 |
+
 ### Datasets on the Hub
 
 **Hub dataset repo**:
-A dataset repository on the Hugging Face Hub that holds one dataset the app publishes: a Q&A dataset (its pairs, the job's review list and manifest when a job made it) or a table built from a data source (its Parquet files and manifest), and its card. Private, unless a table's licence allows it to be public.
+A dataset repository on the Hugging Face Hub that holds one dataset the app publishes: a Q&A dataset (its pairs, the job's review list and manifest when a job made it) or a table built from collections (its Parquet files and manifest), and its card. Private, unless a table's licence allows it to be public.
 _Avoid_: Hub dataset (alone), export, remote dataset
 
 **Dataset version**:
@@ -47,37 +75,37 @@ A row of a dataset that the Q&A job publishing it did not generate, such as a pa
 _Avoid_: external pair, unknown row
 
 **Expected row**:
-In a retrieval test, the row a query was taken from: the hit the collection should return for it.
+In a retrieval test, the row a query was taken from: the hit the knowledge should return for it.
 _Avoid_: own row (a Q&A job's row), source row, target row
 
-### Building a dataset from data
+### Building a dataset from collections
 
 **Data source**:
-A configured origin of rows: a connector kind plus its settings and the reference to its secret, such as one data.gouv.fr resource, one uploaded CSV or one REST endpoint. A **Source** is something else: the text unit a Q&A job tracks.
+A collection's origin: a connector kind plus its settings and the reference to its secret, such as one data.gouv.fr resource, one uploaded CSV or one REST endpoint. No longer a thing of its own: what a user creates is a **collection**. A **Source** is something else: the text unit a Q&A job tracks.
 _Avoid_: source (alone), input, feed
 
 **Connector**:
-The code that fetches a data source's rows and reports their provenance.
+The code that fetches a collection's rows from its data source and reports their provenance.
 _Avoid_: adapter, importer, plugin
 
-**Recipe**:
-What to do with a data source: its steps, its output kind (table, Q&A or corpus), its target Hub dataset repo and its schedule.
+**Recipe** (retired, see **Dataset**):
+What to do with a data source: its steps, its output kind (table, Q&A or corpus), its target Hub dataset repo and its schedule. Folded into the dataset's definition ([#467](https://github.com/KevinDeBenedetti/dataset-generator/issues/467)).
 _Avoid_: pipeline, job, config
 
 **Step**:
-One transformation in a recipe, such as select, rename, cast, filter, dedup or mask.
+One transformation in a dataset's definition (formerly a recipe), such as select, rename, cast, filter, dedup or mask.
 _Avoid_: operation, transform, rule (a quality rule checks rows, it does not change them)
 
 **Provenance**:
-Where and when a data source's rows came from: URL, resource id, fetch time, checksum, licence and producer.
+Where and when a collection's rows came from: URL, resource id, fetch time, checksum, licence and producer.
 _Avoid_: metadata, origin, lineage
 
 **Fingerprint**:
-The value that tells whether a data source changed since a recipe's last run.
+The value that tells whether a collection's data source changed since its rows were last fetched.
 _Avoid_: hash (alone), version, etag
 
 **Run fingerprint**:
-What a recipe run's draft depends on: the data source's fingerprint plus the recipe (its steps, output, model, target and visibility). A scheduled run whose run fingerprint matches the last draft's builds nothing.
+What a dataset run's draft depends on: its collections' fingerprints plus the dataset's definition (its steps, output, model, target and visibility). A scheduled run whose run fingerprint matches the last draft's builds nothing.
 _Avoid_: fingerprint (alone) for it, draft hash
 
 **Tabular draft**:

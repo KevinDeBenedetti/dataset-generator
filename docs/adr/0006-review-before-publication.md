@@ -4,6 +4,10 @@ title: "6. Nothing reaches the Hub without a review"
 
 # 6. Nothing reaches the Hub without a review
 
+::: info Amended
+In the chat, every write is a confirmation card and a publication always needs a click: see [ADR 0008](./0008-chat-first-workshop.md).
+:::
+
 ## Context
 
 Data sources change, and a refresh can bring bad rows, personal data or a

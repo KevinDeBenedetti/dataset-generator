@@ -4,6 +4,10 @@ title: "4. Tabular draft rows live as Parquet on storage, not in Postgres"
 
 # 4. Tabular draft rows live as Parquet on storage, not in Postgres
 
+::: info Amended
+A collection's rows are Parquet on storage too: see [ADR 0008](./0008-chat-first-workshop.md).
+:::
+
 ## Context
 
 A tabular draft can hold millions of rows with any columns. Postgres holds the
