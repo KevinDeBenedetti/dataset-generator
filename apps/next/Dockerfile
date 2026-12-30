@@ -5,7 +5,7 @@
 # Common base configuration
 # =============================================================================
 # Pinned by tag and digest (Renovate bumps both).
-FROM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS base
+FROM oven/bun:1.5.0-slim@sha256:87bb0c95059d336a4f0eeb75385e4035a6027e7323ac0d91587c2fa83e44123d AS base
 
 WORKDIR /app
 
@@ -77,7 +77,7 @@ RUN bun run build
 # Stage: prod
 # Plain Node (no bun, no sources, no devDependencies), non-root.
 # =============================================================================
-FROM node:24-slim@sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54 AS prod
+FROM node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS prod
 
 ARG APP_PORT=3000
 ENV NODE_ENV=production \
