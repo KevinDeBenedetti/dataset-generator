@@ -39,7 +39,7 @@ dependencies = [
     # dropped REDIS_RATE_LIMIT_TRUST_PROXY, read by its HTTP dependency, which
     # the limiter doesn't use; tests/services/test_rate_limit.py pins the
     # backend calls it makes.
-    "fastapi-redis-sdk>=0.9.1,<0.10.0",
+    "fastapi-redis-sdk>=0.10.0,<0.11.0",
     # 2.x moves the layout code into pymupdf and pulls pymupdf4llm. 2.0 itself
     # is skipped: it initialises that layout engine on import (measured: 3.8 s
     # and +240 MB in every process that imports it, the API and the worker

@@ -188,7 +188,7 @@ services:
   # start on a volume left at the old /var/lib/postgresql/data.
   postgres:
     container_name: postgres
-    image: ${POSTGRES_IMAGE:-postgres:18.7-alpine@sha256:0115267ab5a509022df9319c77be365cef335adb71556c75f60f5360ee247e71}
+    image: ${POSTGRES_IMAGE:-postgres:18.7-alpine@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5}
     restart: always
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-datasets}
@@ -221,7 +221,7 @@ services:
   # the server waits for the container to start.
   qdrant:
     container_name: qdrant
-    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.20.3@sha256:688a2aad51c5d5321b475f797ba54d706c712988b80a20d4a56bc70b321f3649}
+    image: ${QDRANT_IMAGE:-qdrant/qdrant:v1.21.0@sha256:2cbc4543e574deb7df55e41eea0acfe577765ed5c3eebd850e9b6000466aeb23}
     restart: always
     expose:
       - "6333"
